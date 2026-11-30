@@ -1,4 +1,3 @@
-
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
 
@@ -16,31 +15,30 @@ class RecoverScreen extends StatefulWidget {
 
   /// Ruta con revelado circular desde el enlace de recuperación.
   static Route<void> ruta({Offset? origen}) => PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 900),
-        reverseTransitionDuration: const Duration(milliseconds: 600),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            const RecoverScreen(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final curva = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeInOutCubic,
-            reverseCurve: Curves.easeInOutCubic,
-          );
-
-          final size = MediaQuery.sizeOf(context);
-          final centro =
-              origen ?? Offset(size.width / 2, size.height / 2);
-
-          return AnimatedBuilder(
-            animation: curva,
-            child: child,
-            builder: (context, child) => ClipPath(
-              clipper: _CirculoRevela(curva.value, centro),
-              child: child,
-            ),
-          );
-        },
+    transitionDuration: const Duration(milliseconds: 900),
+    reverseTransitionDuration: const Duration(milliseconds: 600),
+    pageBuilder: (context, animation, secondaryAnimation) =>
+        const RecoverScreen(),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curva = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeInOutCubic,
+        reverseCurve: Curves.easeInOutCubic,
       );
+
+      final size = MediaQuery.sizeOf(context);
+      final centro = origen ?? Offset(size.width / 2, size.height / 2);
+
+      return AnimatedBuilder(
+        animation: curva,
+        child: child,
+        builder: (context, child) => ClipPath(
+          clipper: _CirculoRevela(curva.value, centro),
+          child: child,
+        ),
+      );
+    },
+  );
 
   @override
   State<RecoverScreen> createState() => _RecoverScreenState();
@@ -61,16 +59,12 @@ class _CirculoRevela extends CustomClipper<Path> {
       Offset(size.width, size.height),
     ];
 
-    final radioMax =
-        esquinas.map((e) => (e - centro).distance).reduce(math.max);
+    final radioMax = esquinas
+        .map((e) => (e - centro).distance)
+        .reduce(math.max);
 
     return Path()
-      ..addOval(
-        Rect.fromCircle(
-          center: centro,
-          radius: radioMax * fraccion,
-        ),
-      );
+      ..addOval(Rect.fromCircle(center: centro, radius: radioMax * fraccion));
   }
 
   @override
@@ -150,7 +144,7 @@ class _RecoverScreenState extends State<RecoverScreen>
         setState(() {
           _error = e.statusCode == 503
               ? 'Este entorno no tiene correo de recuperación configurado. '
-                  'Pide a administración que verifique tu identidad y emita un enlace temporal.'
+                    'Pide a administración que verifique tu identidad y emita un enlace temporal.'
               : e.message;
         });
       }
@@ -223,12 +217,14 @@ class _RecoverScreenState extends State<RecoverScreen>
                 final asiento = lerpDouble(
                   1.14,
                   1.05,
-                  Interval(0, 0.55, curve: Curves.easeOutCubic)
-                      .transform(_intro.value),
+                  const Interval(
+                    0,
+                    0.55,
+                    curve: Curves.easeOutCubic,
+                  ).transform(_intro.value),
                 )!;
 
-                final flota =
-                    7 * math.sin(2 * math.pi * 3 * _ambient.value);
+                final flota = 7 * math.sin(2 * math.pi * 3 * _ambient.value);
 
                 final imagen = Transform.translate(
                   offset: Offset(0, flota),
@@ -265,10 +261,7 @@ class _RecoverScreenState extends State<RecoverScreen>
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           stops: [0.65, 1.0],
-                          colors: [
-                            Colors.white,
-                            Colors.transparent,
-                          ],
+                          colors: [Colors.white, Colors.transparent],
                         ).createShader(rect);
                       },
                       child: ClipRect(child: imagen),
@@ -285,21 +278,12 @@ class _RecoverScreenState extends State<RecoverScreen>
                 ? Align(
                     alignment: Alignment.centerRight,
                     child: Padding(
-                      padding: EdgeInsets.only(
-                        right: math.max(40, w * 0.07),
-                      ),
-                      child: SingleChildScrollView(
-                        child: panel,
-                      ),
+                      padding: EdgeInsets.only(right: math.max(40, w * 0.07)),
+                      child: SingleChildScrollView(child: panel),
                     ),
                   )
                 : SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      h * 0.34,
-                      16,
-                      24,
-                    ),
+                    padding: EdgeInsets.fromLTRB(16, h * 0.34, 16, 24),
                     child: Center(child: panel),
                   ),
           ),
@@ -326,9 +310,7 @@ class _RecoverScreenState extends State<RecoverScreen>
                 const Color(0xFF45123F).withValues(alpha: 0.5),
               ],
             ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.24),
-            ),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
           ),
           child: _contenido(context),
         ),
@@ -339,13 +321,10 @@ class _RecoverScreenState extends State<RecoverScreen>
   Widget _contenido(BuildContext context) {
     const pasos = [
       (Icons.mail_outline, 'Escribes tu correo institucional'),
-      (
-        Icons.verified_user_outlined,
-        'Administración verifica tu identidad'
-      ),
+      (Icons.verified_user_outlined, 'Administración verifica tu identidad'),
       (
         Icons.link_rounded,
-        'Recibes un enlace de un solo uso, válido 15 minutos'
+        'Recibes un enlace de un solo uso, válido 15 minutos',
       ),
     ];
 
@@ -486,10 +465,7 @@ class _RecoverScreenState extends State<RecoverScreen>
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Divider(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  height: 1,
-                ),
+                Divider(color: Colors.white.withValues(alpha: 0.18), height: 1),
                 const SizedBox(height: 14),
 
                 Text(
@@ -509,11 +485,7 @@ class _RecoverScreenState extends State<RecoverScreen>
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Row(
                       children: [
-                        Icon(
-                          paso.$1,
-                          size: 18,
-                          color: const Color(0xFFFFC145),
-                        ),
+                        Icon(paso.$1, size: 18, color: const Color(0xFFFFC145)),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -538,10 +510,7 @@ class _RecoverScreenState extends State<RecoverScreen>
                     icon: const Icon(Icons.arrow_back, size: 17),
                     label: const Text(
                       'Volver al inicio de sesión',
-                      style: TextStyle(
-                        fontFamily: 'Outfit',
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(fontFamily: 'Outfit', fontSize: 13),
                     ),
                   ),
                 ),
@@ -574,9 +543,7 @@ class _Banner extends StatelessWidget {
       decoration: BoxDecoration(
         color: fondo,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: color.withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
@@ -585,10 +552,7 @@ class _Banner extends StatelessWidget {
           Expanded(
             child: Text(
               mensaje,
-              style: const TextStyle(
-                color: AppColors.navy,
-                fontSize: 12.5,
-              ),
+              style: const TextStyle(color: AppColors.navy, fontSize: 12.5),
             ),
           ),
         ],

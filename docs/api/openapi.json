@@ -1905,14 +1905,7 @@
             "description": "Successful Response"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Rol inválido"
           }
         },
         "security": [
@@ -1969,15 +1962,14 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "description": "No se puede desactivar ni cambiar el rol de la propia cuenta"
+          },
+          "404": {
+            "description": "Usuario no encontrado"
+          },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Rol inválido"
           }
         },
         "security": [
@@ -2013,6 +2005,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Usuario no encontrado"
           },
           "422": {
             "content": {
@@ -2177,6 +2172,9 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "description": "La contraseña actual o la nueva contraseña no es válida"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2263,6 +2261,9 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "description": "El token es inválido, expiró o la contraseña no es válida"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2323,14 +2324,7 @@
             "description": "Sin coordinador registrado"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Programa inválido para consultar el directorio"
           }
         },
         "security": [
@@ -2690,14 +2684,7 @@
             "description": "Código estudiantil o correo ya registrado"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Correo o programa no válidos"
           }
         },
         "security": [
@@ -2920,15 +2907,11 @@
             },
             "description": "Successful Response"
           },
+          "404": {
+            "description": "Programa no encontrado"
+          },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "La malla o sus cursos no son válidos"
           }
         },
         "security": [
@@ -3341,6 +3324,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Programa no encontrado"
           },
           "422": {
             "content": {

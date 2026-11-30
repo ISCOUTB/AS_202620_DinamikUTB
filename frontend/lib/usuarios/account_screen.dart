@@ -150,76 +150,7 @@ class _AccountScreenState extends State<AccountScreen> {
               child: Card(
                 child: Padding(
                   padding: EdgeInsets.all(constraints.maxWidth > 600 ? 30 : 20),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _Encabezado(
-                          page: widget.page,
-                          title: _titulo,
-                          description: _descripcion,
-                        ),
-                        const SizedBox(height: 18),
-                        if (widget.page == AccountPage.recuperar)
-                          const _RecoveryMethodNotice(),
-                        if (widget.page == AccountPage.recuperar)
-                          const SizedBox(height: 16),
-                        if (_errorProgramas != null) ...[
-                          _EstadoError(
-                            mensaje: _errorProgramas!,
-                            onRetry: _cargarProgramas,
-                          ),
-                          const SizedBox(height: 14),
-                        ],
-                        if (_errorFormulario != null) ...[
-                          _EstadoError(mensaje: _errorFormulario!),
-                          const SizedBox(height: 14),
-                        ],
-                        if (_estado != null) ...[
-                          _EstadoExito(mensaje: _estado!),
-                          const SizedBox(height: 16),
-                        ],
-                        _campos(),
-                        const SizedBox(height: 22),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: _cargando ? null : _procesar,
-                            child: _cargando
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : Text(_boton),
-                          ),
-                        ),
-                        if (widget.page == AccountPage.restablecer &&
-                            _estado != null &&
-                            widget.onCompleted != null) ...[
-                          const SizedBox(height: 8),
-                          Center(
-                            child: TextButton(
-                              onPressed: widget.onCompleted,
-                              child: const Text('Ir al inicio de sesión'),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        Center(
-                          child: TextButton.icon(
-                            onPressed: () => Navigator.maybePop(context),
-                            icon: const Icon(Icons.arrow_back, size: 17),
-                            label: const Text('Volver'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  child: Form(key: _formKey, child: _formContents(context)),
                 ),
               ),
             ),
@@ -228,6 +159,65 @@ class _AccountScreenState extends State<AccountScreen> {
       ),
     );
   }
+
+  Widget _formContents(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _Encabezado(page: widget.page, title: _titulo, description: _descripcion),
+      const SizedBox(height: 18),
+      if (widget.page == AccountPage.recuperar) const _RecoveryMethodNotice(),
+      if (widget.page == AccountPage.recuperar) const SizedBox(height: 16),
+      if (_errorProgramas != null) ...[
+        _EstadoError(mensaje: _errorProgramas!, onRetry: _cargarProgramas),
+        const SizedBox(height: 14),
+      ],
+      if (_errorFormulario != null) ...[
+        _EstadoError(mensaje: _errorFormulario!),
+        const SizedBox(height: 14),
+      ],
+      if (_estado != null) ...[
+        _EstadoExito(mensaje: _estado!),
+        const SizedBox(height: 16),
+      ],
+      _campos(),
+      const SizedBox(height: 22),
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: _cargando ? null : _procesar,
+          child: _cargando
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(_boton),
+        ),
+      ),
+      if (widget.page == AccountPage.restablecer &&
+          _estado != null &&
+          widget.onCompleted != null) ...[
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            onPressed: widget.onCompleted,
+            child: const Text('Ir al inicio de sesión'),
+          ),
+        ),
+      ],
+      const SizedBox(height: 12),
+      Center(
+        child: TextButton.icon(
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back, size: 17),
+          label: const Text('Volver'),
+        ),
+      ),
+    ],
+  );
 
   String get _boton => switch (widget.page) {
     AccountPage.recuperar => 'Enviar instrucciones',
@@ -242,10 +232,12 @@ class _AccountScreenState extends State<AccountScreen> {
         return _field(
           _correo,
           'Correo institucional',
-          hint: 'nombre@dinamikutb.dev',
-          icon: Icons.mail_outline,
-          keyboard: TextInputType.emailAddress,
-          validator: Validators.correoInstitucional,
+          _FieldOptions(
+            hint: 'nombre@dinamikutb.dev',
+            icon: Icons.mail_outline,
+            keyboard: TextInputType.emailAddress,
+            validator: Validators.correoInstitucional,
+          ),
         );
       case AccountPage.restablecer:
         return Column(
@@ -253,11 +245,13 @@ class _AccountScreenState extends State<AccountScreen> {
             _field(
               _token,
               'Código seguro de recuperación',
-              hint: 'Pega el código recibido del administrador',
-              icon: Icons.verified_user_outlined,
-              validator: (value) => value == null || value.trim().length < 32
-                  ? 'El código de recuperación no es válido.'
-                  : null,
+              _FieldOptions(
+                hint: 'Pega el código recibido del administrador',
+                icon: Icons.verified_user_outlined,
+                validator: (value) => value == null || value.trim().length < 32
+                    ? 'El código de recuperación no es válido.'
+                    : null,
+              ),
             ),
             const SizedBox(height: 13),
             _campoContrasena('Nueva contraseña'),
@@ -273,15 +267,16 @@ class _AccountScreenState extends State<AccountScreen> {
             _field(
               _nombre,
               'Nombres completos',
-              hint: 'Nombres y apellidos',
-              icon: Icons.person_outline,
+              _FieldOptions(
+                hint: 'Nombres y apellidos',
+                icon: Icons.person_outline,
+              ),
             ),
             const SizedBox(height: 13),
             _field(
               _correo,
               'Correo electrónico',
-              icon: Icons.mail_outline,
-              enabled: false,
+              _FieldOptions(icon: Icons.mail_outline, enabled: false),
             ),
             const SizedBox(height: 13),
             _seleccionPrograma(),
@@ -291,8 +286,7 @@ class _AccountScreenState extends State<AccountScreen> {
             _field(
               _codigo,
               'Código estudiantil',
-              icon: Icons.badge_outlined,
-              enabled: false,
+              _FieldOptions(icon: Icons.badge_outlined, enabled: false),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -316,9 +310,11 @@ class _AccountScreenState extends State<AccountScreen> {
             _field(
               _actual,
               'Contraseña actual',
-              icon: Icons.lock_outline,
-              obscure: _ocultar,
-              suffix: _togglePassword,
+              _FieldOptions(
+                icon: Icons.lock_outline,
+                obscure: _ocultar,
+                suffix: _togglePassword,
+              ),
             ),
             const SizedBox(height: 13),
             _campoContrasena('Nueva contraseña'),
@@ -333,27 +329,21 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Widget _field(
     TextEditingController controller,
-    String label, {
-    String? hint,
-    required IconData icon,
-    TextInputType? keyboard,
-    bool enabled = true,
-    bool obscure = false,
-    Widget? suffix,
-    String? Function(String?)? validator,
-  }) => TextFormField(
+    String label,
+    _FieldOptions options,
+  ) => TextFormField(
     controller: controller,
-    enabled: enabled,
-    keyboardType: keyboard,
-    obscureText: obscure,
+    enabled: options.enabled,
+    keyboardType: options.keyboard,
+    obscureText: options.obscure,
     decoration: InputDecoration(
       labelText: label,
-      hintText: hint,
-      prefixIcon: Icon(icon),
-      suffixIcon: suffix,
+      hintText: options.hint,
+      prefixIcon: Icon(options.icon),
+      suffixIcon: options.suffix,
     ),
     validator:
-        validator ??
+        options.validator ??
         (value) => (value == null || value.trim().isEmpty)
             ? 'Completa este campo.'
             : null,
@@ -362,22 +352,26 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _campoContrasena(String label) => _field(
     _contrasena,
     label,
-    icon: Icons.lock_outline,
-    obscure: _ocultar,
-    suffix: _togglePassword,
-    validator: (value) => value == null || value.length < 12
-        ? 'Usa al menos 12 caracteres.'
-        : null,
+    _FieldOptions(
+      icon: Icons.lock_outline,
+      obscure: _ocultar,
+      suffix: _togglePassword,
+      validator: (value) => value == null || value.length < 12
+          ? 'Usa al menos 12 caracteres.'
+          : null,
+    ),
   );
 
   Widget _campoConfirmacion(String label) => _field(
     _confirmar,
     label,
-    icon: Icons.verified_user_outlined,
-    obscure: _ocultar,
-    suffix: _togglePassword,
-    validator: (value) =>
-        value != _contrasena.text ? 'Las contraseñas no coinciden.' : null,
+    _FieldOptions(
+      icon: Icons.verified_user_outlined,
+      obscure: _ocultar,
+      suffix: _togglePassword,
+      validator: (value) =>
+          value != _contrasena.text ? 'Las contraseñas no coinciden.' : null,
+    ),
   );
 
   Widget get _togglePassword => IconButton(
@@ -532,6 +526,26 @@ class _AccountScreenState extends State<AccountScreen> {
       if (mounted) setState(() => _cargando = false);
     }
   }
+}
+
+class _FieldOptions {
+  const _FieldOptions({
+    required this.icon,
+    this.hint,
+    this.keyboard,
+    this.enabled = true,
+    this.obscure = false,
+    this.suffix,
+    this.validator,
+  });
+
+  final IconData icon;
+  final String? hint;
+  final TextInputType? keyboard;
+  final bool enabled;
+  final bool obscure;
+  final Widget? suffix;
+  final String? Function(String?)? validator;
 }
 
 class _Encabezado extends StatelessWidget {

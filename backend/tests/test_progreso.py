@@ -99,7 +99,8 @@ def test_volver_a_pendiente_limpia_los_datos(estudiante):
 
     assert r.status_code == 200
     assert r.json()["estado"] == "pendiente"
-    assert r.json()["nota"] is None and r.json()["periodo"] is None
+    assert r.json()["nota"] is None
+    assert r.json()["periodo"] is None
 
 
 def test_en_curso_exige_prerrequisitos_y_periodo(estudiante):
@@ -227,7 +228,8 @@ def test_ruta_trae_guia_y_requisitos_sin_catalogo(estudiante):
     assert saber["pasos_guia"][0]["titulo"] == "Paso 1"
     assert saber["creditos_faltantes"] == 122
     suelto = next(r for r in ruta if r["nombre"] == "Suelto")
-    assert suelto["pasos_guia"] == [] and suelto["habilitado"] is None
+    assert suelto["pasos_guia"] == []
+    assert suelto["habilitado"] is None
     assert client.get(f"/requisitos/{CODIGO}/ruta").status_code == 401
     ajeno = autenticar("estudiante", "T000999999")
     assert client.get(f"/requisitos/{CODIGO}/ruta", headers=ajeno).status_code == 403

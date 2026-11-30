@@ -75,7 +75,7 @@ class PerfilScreen extends StatelessWidget {
                   iniciales: iniciales,
                   usuario: usuario,
                 );
-                final mascota = const _MascotaConfundida();
+                const mascota = _MascotaConfundida();
                 if (constraints.maxWidth < 640) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,9 +381,9 @@ class _EncabezadoPerfil extends StatelessWidget {
 
         final avatar = Container(
           padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               colors: [Color(0xFFF472B6), Color(0xFFA855F7), Color(0xFF38BDF8)],
             ),
           ),
@@ -469,10 +469,10 @@ class _MascotaConfundida extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
-            gradient: RadialGradient(
-              center: const Alignment(0, 0.05),
+            gradient: const RadialGradient(
+              center: Alignment(0, 0.05),
               radius: 0.75,
-              colors: [const Color(0x8CA855F7), const Color(0x00A855F7)],
+              colors: [Color(0x8CA855F7), Color(0x00A855F7)],
             ),
           ),
         ),

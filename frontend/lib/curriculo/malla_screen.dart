@@ -84,9 +84,7 @@ class _MallaScreenState extends State<MallaScreen> {
             _LeyendaAreas(
               malla: malla,
               areaActiva: _area,
-              onCambiar: (id) => setState(() {
-                _area = id == null ? null : (_area == id ? null : id);
-              }),
+              onCambiar: _cambiarArea,
             ),
             const SizedBox(height: 14),
             SizedBox(
@@ -112,6 +110,16 @@ class _MallaScreenState extends State<MallaScreen> {
       },
     ),
   );
+
+  void _cambiarArea(String? id) {
+    setState(() {
+      if (id == null || _area == id) {
+        _area = null;
+      } else {
+        _area = id;
+      }
+    });
+  }
 
   /// Abre la ficha del curso. Si desde la ficha se salta a un prerrequisito
   /// o a un curso desbloqueado, la ficha se sustituye por la del curso de
@@ -590,12 +598,12 @@ class _Aurora extends StatelessWidget {
             Positioned(
               left: -60 + 90 * a,
               top: -70 + 60 * b,
-              child: _Bruma(tamano: 220, color: const Color(0xFFFFD9EC)),
+              child: const _Bruma(tamano: 220, color: Color(0xFFFFD9EC)),
             ),
             Positioned(
               right: -70 + 80 * b,
               bottom: -80 + 70 * a,
-              child: _Bruma(tamano: 240, color: const Color(0xFFE9D5FF)),
+              child: const _Bruma(tamano: 240, color: Color(0xFFE9D5FF)),
             ),
           ],
         ),

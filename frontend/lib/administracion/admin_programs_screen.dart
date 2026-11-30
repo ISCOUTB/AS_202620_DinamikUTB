@@ -32,77 +32,76 @@ class _AdminProgramsPageState extends State<AdminProgramsScreen> {
     children: [
       FutureBuilder<List<AdminProgram>>(
         future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return AdminLoadError(
-              message: adminErrorMessage(snapshot.error),
-              retry: _refresh,
-            );
-          }
-          if (!snapshot.hasData) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(30),
-                child: CircularProgressIndicator(),
-              ),
-            );
-          }
-          if (snapshot.data!.isEmpty) {
-            return const AdminEmptyState(
-              icon: Icons.school_outlined,
-              title: 'El catálogo está vacío',
-              detail:
-                  'Crea un programa para habilitar el registro de estudiantes.',
-            );
-          }
-          return Column(
-            children: [
-              for (final program in snapshot.data!)
-                Card(
-                  elevation: 0.5,
-                  margin: const EdgeInsets.only(bottom: 9),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    side: const BorderSide(color: AppColors.border),
-                  ),
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: AppColors.infoBg,
-                      child: Icon(
-                        Icons.school_outlined,
-                        color: AppColors.cyan,
-                        size: 20,
-                      ),
-                    ),
-                    title: Text(
-                      program.nombre,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    subtitle: Text(
-                      '${program.codigo} · ${program.facultad}\n${program.duracionSemestres} semestres · ${program.estudiantes} estudiantes',
-                      style: const TextStyle(fontSize: 10, height: 1.6),
-                    ),
-                    isThreeLine: true,
-                    trailing: Wrap(
-                      children: [
-                        AdminStatusTag(program.activo ? 'Activo' : 'Inactivo'),
-                        IconButton(
-                          tooltip: 'Editar programa',
-                          onPressed: () => _edit(context, program),
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
+        builder: _buildPrograms,
       ),
     ],
+  );
+
+  Widget _buildPrograms(
+    BuildContext context,
+    AsyncSnapshot<List<AdminProgram>> snapshot,
+  ) {
+    if (snapshot.hasError) {
+      return AdminLoadError(
+        message: adminErrorMessage(snapshot.error),
+        retry: _refresh,
+      );
+    }
+    if (!snapshot.hasData) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(30),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    final programs = snapshot.data!;
+    if (programs.isEmpty) {
+      return const AdminEmptyState(
+        icon: Icons.school_outlined,
+        title: 'El catálogo está vacío',
+        detail: 'Crea un programa para habilitar el registro de estudiantes.',
+      );
+    }
+    return Column(
+      children: [
+        for (final program in programs) _programCard(context, program),
+      ],
+    );
+  }
+
+  Widget _programCard(BuildContext context, AdminProgram program) => Card(
+    elevation: 0.5,
+    margin: const EdgeInsets.only(bottom: 9),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+      side: const BorderSide(color: AppColors.border),
+    ),
+    child: ListTile(
+      leading: const CircleAvatar(
+        backgroundColor: AppColors.infoBg,
+        child: Icon(Icons.school_outlined, color: AppColors.cyan, size: 20),
+      ),
+      title: Text(
+        program.nombre,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      ),
+      subtitle: Text(
+        '${program.codigo} · ${program.facultad}\n${program.duracionSemestres} semestres · ${program.estudiantes} estudiantes',
+        style: const TextStyle(fontSize: 10, height: 1.6),
+      ),
+      isThreeLine: true,
+      trailing: Wrap(
+        children: [
+          AdminStatusTag(program.activo ? 'Activo' : 'Inactivo'),
+          IconButton(
+            tooltip: 'Editar programa',
+            onPressed: () => _edit(context, program),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+          ),
+        ],
+      ),
+    ),
   );
 
   Future<void> _edit(BuildContext context, [AdminProgram? program]) async {

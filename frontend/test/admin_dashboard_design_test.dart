@@ -6,11 +6,57 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:frontend/administracion/admin_panel_screen.dart';
 import 'package:frontend/administracion/service/admin_service.dart';
+import 'package:frontend/administracion/widgets/admin_recent_students.dart';
 import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/core/storage/token_storage.dart';
 import 'package:frontend/core/theme/app_theme.dart';
 
 void main() {
+  testWidgets('estudiantes recientes muestra tabla en pantallas amplias', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      tokenStorage: InMemoryTokenStorage(),
+      client: MockClient((request) async {
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 1,
+              'codigo_estudiantil': 'T00012345',
+              'nombre': 'Estudiante reciente',
+              'email': 'estudiante@dinamikutb.dev',
+              'programa': 'Ingeniería de Sistemas',
+              'semestre': 6,
+              'activo': true,
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AdminRecentStudents(
+            service: AdminService(api),
+            onViewAll: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DataTable), findsOneWidget);
+    expect(find.text('Estudiante reciente'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('el panel admin muestra estudiantes reales sin desbordar móvil', (
     tester,
   ) async {

@@ -101,151 +101,7 @@ class _StudentEditDialogState extends State<StudentEditDialog> {
       width: 460,
       child: FutureBuilder<List<AdminProgram>>(
         future: _programs,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Text(
-              'Error al cargar programas: ${snapshot.error}',
-              style: const TextStyle(fontSize: 12, color: AppColors.danger),
-            );
-          }
-          if (!snapshot.hasData) {
-            return const SizedBox(
-              height: 120,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-
-          final programs = snapshot.data!;
-          return Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_error != null) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.dangerBg,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(
-                          color: AppColors.danger,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                  TextFormField(
-                    controller: _name,
-                    enabled: !_saving,
-                    decoration: InputDecoration(
-                      labelText: 'Nombres completos',
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    validator: (v) => v == null || v.trim().length < 3
-                        ? 'Ingresa el nombre completo.'
-                        : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _email,
-                    enabled: !_saving,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      labelText: 'Correo institucional',
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    validator: Validators.correoInstitucional,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    initialValue: widget.student.codigo,
-                    enabled: false,
-                    decoration: InputDecoration(
-                      labelText: 'Código estudiantil (no editable)',
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    initialValue: programs.any((p) => p.nombre == _program)
-                        ? _program
-                        : null,
-                    borderRadius: BorderRadius.circular(12),
-                    decoration: InputDecoration(
-                      labelText: 'Programa académico',
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    items: [
-                      for (final p in programs)
-                        DropdownMenuItem(
-                          value: p.nombre,
-                          child: Text(
-                            p.nombre,
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                        ),
-                    ],
-                    onChanged: _saving
-                        ? null
-                        : (v) => setState(() => _program = v),
-                  ),
-
-                  // ESPACIO CORREGIDO
-                  const SizedBox(height: 14),
-
-                  TextFormField(
-                    controller: _semester,
-                    enabled: !_saving,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'Semestre actual',
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    validator: (v) {
-                      final sem = int.tryParse(v ?? '');
-                      return sem == null || sem < 1 || sem > 12
-                          ? 'Semestre entre 1 y 12.'
-                          : null;
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text(
-                      'Cuenta activa',
-                      style: TextStyle(fontSize: 13),
-                    ),
-                    value: _active,
-                    onChanged: _saving
-                        ? null
-                        : (v) => setState(() => _active = v),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+        builder: _buildProgramState,
       ),
     ),
     actions: [
@@ -268,4 +124,146 @@ class _StudentEditDialogState extends State<StudentEditDialog> {
       ),
     ],
   );
+
+  Widget _buildProgramState(
+    BuildContext context,
+    AsyncSnapshot<List<AdminProgram>> snapshot,
+  ) {
+    if (snapshot.hasError) {
+      return Text(
+        'Error al cargar programas: ${snapshot.error}',
+        style: const TextStyle(fontSize: 12, color: AppColors.danger),
+      );
+    }
+    if (!snapshot.hasData) {
+      return const SizedBox(
+        height: 120,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return _studentForm(snapshot.data!);
+  }
+
+  Widget _studentForm(List<AdminProgram> programs) => Form(
+    key: _formKey,
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_error != null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.dangerBg,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: AppColors.danger, fontSize: 11),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          TextFormField(
+            controller: _name,
+            enabled: !_saving,
+            decoration: InputDecoration(
+              labelText: 'Nombres completos',
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            validator: (value) => value == null || value.trim().length < 3
+                ? 'Ingresa el nombre completo.'
+                : null,
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            controller: _email,
+            enabled: !_saving,
+            keyboardType: TextInputType.emailAddress,
+            decoration: InputDecoration(
+              labelText: 'Correo institucional',
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            validator: Validators.correoInstitucional,
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            initialValue: widget.student.codigo,
+            enabled: false,
+            decoration: InputDecoration(
+              labelText: 'Código estudiantil (no editable)',
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            initialValue: programs.any((program) => program.nombre == _program)
+                ? _program
+                : null,
+            borderRadius: BorderRadius.circular(12),
+            decoration: InputDecoration(
+              labelText: 'Programa académico',
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            items: [
+              for (final program in programs)
+                DropdownMenuItem(
+                  value: program.nombre,
+                  child: Text(
+                    program.nombre,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ),
+            ],
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _program = value),
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            controller: _semester,
+            enabled: !_saving,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: 'Semestre actual',
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            validator: _validateSemester,
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Cuenta activa', style: TextStyle(fontSize: 13)),
+            value: _active,
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _active = value),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  String? _validateSemester(String? value) {
+    final semester = int.tryParse(value ?? '');
+    return semester == null || semester < 1 || semester > 12
+        ? 'Semestre entre 1 y 12.'
+        : null;
+  }
 }

@@ -177,7 +177,10 @@ def actualizar_mi_perfil(
     }
 
 
-@router.put("/password")
+@router.put(
+    "/password",
+    responses={400: {"description": "La contraseña actual o la nueva contraseña no es válida"}},
+)
 def cambiar_password(
     payload: PasswordChangeIn,
     usuario: CurrentUser,
@@ -215,7 +218,10 @@ def recuperar_password(payload: PasswordRecoverIn):
     )
 
 
-@router.post("/password/restablecer")
+@router.post(
+    "/password/restablecer",
+    responses={400: {"description": "El token es inválido, expiró o la contraseña no es válida"}},
+)
 def restablecer_password(
     payload: PasswordResetIn,
     db: DbSession,
@@ -263,6 +269,7 @@ def listar_administradores(
 @router.post(
     "/administradores",
     status_code=status.HTTP_201_CREATED,
+    responses={422: {"description": "Rol inválido"}},
 )
 def crear_administrador(
     payload: AdminUserCreateIn,
@@ -291,7 +298,14 @@ def crear_administrador(
     }
 
 
-@router.put("/administradores/{user_id}")
+@router.put(
+    "/administradores/{user_id}",
+    responses={
+        400: {"description": "No se puede desactivar ni cambiar el rol de la propia cuenta"},
+        404: {"description": "Usuario no encontrado"},
+        422: {"description": "Rol inválido"},
+    },
+)
 def actualizar_administrador(
     user_id: int,
     admin: AdminUser,
@@ -334,7 +348,10 @@ def actualizar_administrador(
     }
 
 
-@router.post("/administradores/{user_id}/recuperacion")
+@router.post(
+    "/administradores/{user_id}/recuperacion",
+    responses={404: {"description": "Usuario no encontrado"}},
+)
 def emitir_recuperacion(
     user_id: int,
     _admin: AdminUser,

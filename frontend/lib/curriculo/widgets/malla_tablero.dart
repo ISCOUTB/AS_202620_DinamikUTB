@@ -21,6 +21,13 @@ const double _bajoCabecera = 10;
 double _yNodo(int slot) =>
     _margen + _altoCabecera + _bajoCabecera + slot * (_altoNodo + _huecoNodo);
 
+typedef _ContextoNodo = ({
+  String? seleccion,
+  Set<String> ruta,
+  Set<String> destinos,
+  String? areaActiva,
+});
+
 /// Permite mover el tablero desde fuera: los botones de zoom, la ficha de un
 /// curso y el enfoque automático al nivel del estudiante.
 class TableroMalla {
@@ -252,34 +259,54 @@ class _MallaTableroState extends State<MallaTablero>
   /// Recorre el grafo de prerrequisitos hacia atrás (lo que hay que tener
   /// aprobado) y hacia adelante (lo que este curso desbloquea).
   ({Set<String> ruta, Set<String> destinos}) _calcularRutas(String? codigo) {
-    final ruta = <String>{};
-    final destinos = <String>{};
-    if (codigo == null) return (ruta: ruta, destinos: destinos);
+    if (codigo == null) {
+      return (ruta: <String>{}, destinos: <String>{});
+    }
 
+    final cursos = _indexarCursos();
+    final ruta = _prerequisitosDe(codigo, cursos)..remove(codigo);
+    final destinos = _desbloqueadosPor(codigo, cursos);
+    return (ruta: ruta, destinos: destinos);
+  }
+
+  Map<String, CursoCurricular> _indexarCursos() {
     final porCodigo = <String, CursoCurricular>{};
     for (final lista in widget.cursosPorNivel.values) {
       for (final curso in lista) {
         porCodigo[curso.codigo] = curso;
       }
     }
+    return porCodigo;
+  }
 
+  Set<String> _prerequisitosDe(
+    String codigo,
+    Map<String, CursoCurricular> cursos,
+  ) {
+    final ruta = <String>{};
     final pendientes = <String>[codigo];
     while (pendientes.isNotEmpty) {
       final actual = pendientes.removeLast();
-      final curso = porCodigo[actual];
+      final curso = cursos[actual];
       if (curso == null) continue;
       for (final pre in curso.prerequisitos) {
         if (ruta.add(pre)) pendientes.add(pre);
       }
     }
-    ruta.remove(codigo);
+    return ruta;
+  }
 
-    for (final curso in porCodigo.values) {
+  Set<String> _desbloqueadosPor(
+    String codigo,
+    Map<String, CursoCurricular> cursos,
+  ) {
+    final destinos = <String>{};
+    for (final curso in cursos.values) {
       if (curso.codigo != codigo && curso.prerequisitos.contains(codigo)) {
         destinos.add(curso.codigo);
       }
     }
-    return (ruta: ruta, destinos: destinos);
+    return destinos;
   }
 
   double _retraso(int columna, int slot) {
@@ -307,38 +334,21 @@ class _MallaTableroState extends State<MallaTablero>
         math.max(maxCursos, 1) * (_altoNodo + _huecoNodo) -
         _huecoNodo;
 
-    // Posiciones exactas: sirven para colocar los nodos y dibujar los
-    // conectores de prerrequisitos en el mismo sistema de coordenadas.
-    final posiciones = <String, Rect>{};
-    final columnas = <int, Rect>{};
-    for (var i = 0; i < niveles.length; i++) {
-      final nivel = niveles[i];
-      final x = _margen + i * (_anchoColumna + _huecoColumna);
-      columnas[nivel] = Rect.fromLTWH(x, _margen, _anchoColumna, alto);
-      final cursos = widget.cursosPorNivel[nivel] ?? const <CursoCurricular>[];
-      for (var slot = 0; slot < cursos.length; slot++) {
-        posiciones[cursos[slot].codigo] = Rect.fromLTWH(
-          x,
-          _yNodo(slot),
-          _anchoColumna,
-          _altoNodo,
-        );
-      }
-    }
+    final ubicacion = _calcularPosiciones(niveles, alto);
 
     final seleccion = widget.seleccion;
     final rutas = _calcularRutas(seleccion);
-    final conectores = <(Rect, Rect, Color)>[];
-    if (seleccion != null) {
-      final origen = posiciones[seleccion];
-      if (origen != null) {
-        for (final codigo in rutas.ruta) {
-          final desde = posiciones[codigo];
-          if (desde == null) continue;
-          conectores.add((desde, origen, MallaAreas.deCodigo(codigo).color));
-        }
-      }
-    }
+    final conectores = _calcularConectores(
+      seleccion,
+      rutas.ruta,
+      ubicacion.posiciones,
+    );
+    final contextoNodo = (
+      seleccion: seleccion,
+      ruta: rutas.ruta,
+      destinos: rutas.destinos,
+      areaActiva: widget.areaActiva,
+    );
 
     return Card(
       child: Padding(
@@ -366,8 +376,8 @@ class _MallaTableroState extends State<MallaTablero>
                     vsync: this,
                     viewport: viewport,
                     contenido: Size(ancho, alto),
-                    posiciones: posiciones,
-                    columnas: columnas,
+                    posiciones: ubicacion.posiciones,
+                    columnas: ubicacion.columnas,
                   );
                   return SizedBox(
                     height: limites.maxHeight,
@@ -435,10 +445,7 @@ class _MallaTableroState extends State<MallaTablero>
                                       i * (_anchoColumna + _huecoColumna),
                                   y: _yNodo(slot),
                                   retraso: _retraso(i, slot + 1),
-                                  seleccion: seleccion,
-                                  ruta: rutas.ruta,
-                                  destinos: rutas.destinos,
-                                  areaActiva: widget.areaActiva,
+                                  contexto: contextoNodo,
                                 ),
                               ],
                             ],
@@ -456,35 +463,101 @@ class _MallaTableroState extends State<MallaTablero>
     );
   }
 
+  ({Map<String, Rect> posiciones, Map<int, Rect> columnas}) _calcularPosiciones(
+    List<int> niveles,
+    double alto,
+  ) {
+    final posiciones = <String, Rect>{};
+    final columnas = <int, Rect>{};
+    for (var index = 0; index < niveles.length; index++) {
+      final nivel = niveles[index];
+      final x = _margen + index * (_anchoColumna + _huecoColumna);
+      columnas[nivel] = Rect.fromLTWH(x, _margen, _anchoColumna, alto);
+      final cursos = widget.cursosPorNivel[nivel] ?? const <CursoCurricular>[];
+      for (var slot = 0; slot < cursos.length; slot++) {
+        posiciones[cursos[slot].codigo] = Rect.fromLTWH(
+          x,
+          _yNodo(slot),
+          _anchoColumna,
+          _altoNodo,
+        );
+      }
+    }
+    return (posiciones: posiciones, columnas: columnas);
+  }
+
+  List<(Rect, Rect, Color)> _calcularConectores(
+    String? seleccion,
+    Set<String> ruta,
+    Map<String, Rect> posiciones,
+  ) {
+    if (seleccion == null) return [];
+    final origen = posiciones[seleccion];
+    if (origen == null) return [];
+    return [
+      for (final codigo in ruta)
+        if (posiciones[codigo] case final desde?)
+          (desde, origen, MallaAreas.deCodigo(codigo).color),
+    ];
+  }
+
+  double _opacidadNodo(
+    String? areaActiva,
+    String? seleccion,
+    bool esSeleccion,
+    bool enRuta,
+    bool esDestino,
+    String areaId,
+  ) {
+    var opacidad = 1.0;
+    if (areaActiva != null && areaId != areaActiva) opacidad = 0.2;
+    if (seleccion != null && !esSeleccion && !enRuta && !esDestino) {
+      opacidad = math.min(opacidad, 0.28);
+    }
+    return opacidad;
+  }
+
+  Color _bordeNodo(
+    bool esSeleccion,
+    bool enRuta,
+    bool esDestino,
+    Color colorArea,
+  ) {
+    if (esSeleccion) return AppColors.gold;
+    if (enRuta) return colorArea;
+    if (esDestino) return colorArea.withValues(alpha: 0.55);
+    return AppColors.border;
+  }
+
   Widget _nodo({
     required CursoCurricular curso,
     required double x,
     required double y,
     required double retraso,
-    required String? seleccion,
-    required Set<String> ruta,
-    required Set<String> destinos,
-    required String? areaActiva,
+    required _ContextoNodo contexto,
   }) {
     final area = MallaAreas.deCodigo(curso.codigo);
-    final esSeleccion = curso.codigo == seleccion;
-    final enRuta = ruta.contains(curso.codigo);
-    final esDestino = destinos.contains(curso.codigo);
+    final esSeleccion = curso.codigo == contexto.seleccion;
+    final enRuta = contexto.ruta.contains(curso.codigo);
+    final esDestino = contexto.destinos.contains(curso.codigo);
+    final opacidad = _opacidadNodo(
+      contexto.areaActiva,
+      contexto.seleccion,
+      esSeleccion,
+      enRuta,
+      esDestino,
+      area.id,
+    );
+    final borde = _bordeNodo(esSeleccion, enRuta, esDestino, area.color);
 
-    var opacidad = 1.0;
-    if (areaActiva != null && area.id != areaActiva) opacidad = 0.2;
-    if (seleccion != null && !esSeleccion && !enRuta && !esDestino) {
-      opacidad = math.min(opacidad, 0.28);
+    final double grosor;
+    if (esSeleccion) {
+      grosor = 2.5;
+    } else if (enRuta) {
+      grosor = 2.0;
+    } else {
+      grosor = 1.0;
     }
-
-    final borde = esSeleccion
-        ? AppColors.gold
-        : enRuta
-        ? area.color
-        : esDestino
-        ? area.color.withValues(alpha: 0.55)
-        : AppColors.border;
-    final grosor = esSeleccion ? 2.5 : (enRuta ? 2.0 : 1.0);
 
     return Positioned(
       left: x,
@@ -869,11 +942,11 @@ class _Encabezado extends StatelessWidget {
   Widget build(BuildContext context) {
     final hayRuta = seleccion != null;
 
-    final titulo = Column(
+    final titulo = const Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
+        Text(
           'Ruta de la malla',
           style: TextStyle(
             fontFamily: 'Outfit',
@@ -882,7 +955,7 @@ class _Encabezado extends StatelessWidget {
             color: AppColors.navy,
           ),
         ),
-        const SizedBox(height: 2),
+        SizedBox(height: 2),
         Text(
           'Arrastra para moverte · pellizca o usa los botones para acercar',
           style: TextStyle(

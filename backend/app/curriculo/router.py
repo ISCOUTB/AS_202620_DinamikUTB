@@ -42,7 +42,15 @@ def consultar_malla(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@router.post("", response_model=MallaOut, status_code=201)
+@router.post(
+    "",
+    response_model=MallaOut,
+    status_code=201,
+    responses={
+        404: {"description": "Programa no encontrado"},
+        422: {"description": "La malla o sus cursos no son válidos"},
+    },
+)
 def crear_malla(payload: MallaCreateIn, _admin: AdminUser, db: DbSession):
     try:
         return service.crear_malla(
@@ -76,6 +84,7 @@ def consultar_progreso(codigo_estudiantil: CodigoEstudiantilPath, usuario: Curre
     response_model=CursoProgresoOut,
     responses={
         **_PROTEGIDAS,
+        404: {"description": "Estudiante, programa o curso no encontrado"},
         409: {"description": "Faltan prerrequisitos por aprobar"},
         422: {"description": "Estado, fecha, periodo o nota inconsistentes"},
     },

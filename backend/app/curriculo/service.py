@@ -12,7 +12,7 @@ def _normalizar(texto: str) -> str:
     return "".join(caracter for caracter in descompuesto if not unicodedata.combining(caracter))
 
 
-def poblar_malla_sistemas(db: Session) -> int:
+def _programas_sistemas(db: Session) -> list[Programa]:
     programas = [
         programa
         for programa in db.query(Programa).filter(Programa.activo.is_(True)).all()
@@ -29,55 +29,71 @@ def poblar_malla_sistemas(db: Session) -> int:
         db.add(programa)
         db.flush()
         programas.append(programa)
+    return programas
 
-    for programa in programas:
-        plan = (
-            db.query(PlanEstudio)
-            .filter(
-                PlanEstudio.programa_id == programa.id,
-                PlanEstudio.codigo == CODIGO_PLAN,
-            )
-            .first()
+
+def _obtener_o_crear_plan(db: Session, programa: Programa) -> PlanEstudio:
+    plan = (
+        db.query(PlanEstudio)
+        .filter(
+            PlanEstudio.programa_id == programa.id,
+            PlanEstudio.codigo == CODIGO_PLAN,
         )
-        if plan is None:
-            plan = PlanEstudio(
-                programa_id=programa.id,
-                codigo=CODIGO_PLAN,
-                creditos_totales=CREDITOS_PLAN,
+        .first()
+    )
+    if plan is None:
+        plan = PlanEstudio(
+            programa_id=programa.id,
+            codigo=CODIGO_PLAN,
+            creditos_totales=CREDITOS_PLAN,
+            activo=True,
+        )
+        db.add(plan)
+        db.flush()
+    return plan
+
+
+def _agregar_cursos_faltantes(db: Session, plan: PlanEstudio) -> dict[str, Curso]:
+    existentes = {
+        curso.codigo: curso
+        for curso in db.query(Curso).filter(Curso.plan_id == plan.id).all()
+    }
+    for codigo, nombre, nivel, creditos, _ in CURSOS_PLAN:
+        if codigo not in existentes:
+            curso = Curso(
+                plan_id=plan.id,
+                codigo=codigo,
+                nombre=nombre,
+                nivel=nivel,
+                creditos=creditos,
                 activo=True,
             )
-            db.add(plan)
-            db.flush()
+            db.add(curso)
+            existentes[codigo] = curso
+    db.flush()
+    return existentes
 
-        existentes = {
-            curso.codigo: curso
-            for curso in db.query(Curso).filter(Curso.plan_id == plan.id).all()
-        }
-        for codigo, nombre, nivel, creditos, _ in CURSOS_PLAN:
-            if codigo not in existentes:
-                curso = Curso(
-                    plan_id=plan.id,
-                    codigo=codigo,
-                    nombre=nombre,
-                    nivel=nivel,
-                    creditos=creditos,
-                    activo=True,
+
+def _vincular_prerrequisitos(existentes: dict[str, Curso]) -> None:
+    for codigo, _, _, _, codigos_prerrequisitos in CURSOS_PLAN:
+        curso = existentes[codigo]
+        vinculados = {prerrequisito.codigo for prerrequisito in curso.prerequisitos}
+        for codigo_prerrequisito in codigos_prerrequisitos:
+            if codigo_prerrequisito not in existentes:
+                raise ValueError(
+                    f"El prerrequisito {codigo_prerrequisito} no existe en el plan {CODIGO_PLAN}."
                 )
-                db.add(curso)
-                existentes[codigo] = curso
-        db.flush()
+            if codigo_prerrequisito not in vinculados:
+                curso.prerequisitos.append(existentes[codigo_prerrequisito])
+                vinculados.add(codigo_prerrequisito)
 
-        for codigo, _, _, _, codigos_prerrequisitos in CURSOS_PLAN:
-            curso = existentes[codigo]
-            vinculados = {prerrequisito.codigo for prerrequisito in curso.prerequisitos}
-            for codigo_prerrequisito in codigos_prerrequisitos:
-                if codigo_prerrequisito not in existentes:
-                    raise ValueError(
-                        f"El prerrequisito {codigo_prerrequisito} no existe en el plan {CODIGO_PLAN}."
-                    )
-                if codigo_prerrequisito not in vinculados:
-                    curso.prerequisitos.append(existentes[codigo_prerrequisito])
-                    vinculados.add(codigo_prerrequisito)
+
+def poblar_malla_sistemas(db: Session) -> int:
+    programas = _programas_sistemas(db)
+    for programa in programas:
+        plan = _obtener_o_crear_plan(db, programa)
+        existentes = _agregar_cursos_faltantes(db, plan)
+        _vincular_prerrequisitos(existentes)
 
     db.commit()
     return len(programas)

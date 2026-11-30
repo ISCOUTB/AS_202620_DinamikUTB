@@ -6,7 +6,11 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 /// Fondo del panorama: morado de la bienvenida arriba; al bajar se tiñe de
 /// magenta y termina en el naranja de «¿Olvidaste tu contraseña?».
 class DashBackground extends StatelessWidget {
-  const DashBackground({super.key, required this.scroll, required this.ambient});
+  const DashBackground({
+    super.key,
+    required this.scroll,
+    required this.ambient,
+  });
 
   /// Progreso del scroll entre 0 (arriba) y 1.
   final ValueListenable<double> scroll;
@@ -29,7 +33,11 @@ class DashBackground extends StatelessWidget {
     return Color.lerp(claves[i], claves[i + 1], x - i)!;
   }
 
-  static double c01(double v) => v < 0 ? 0 : (v > 1 ? 1 : v);
+  static double c01(double value) {
+    if (value < 0) return 0;
+    if (value > 1) return 1;
+    return value;
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -87,6 +87,29 @@ class _MallaFormDialogState extends State<_MallaFormDialog> {
     super.dispose();
   }
 
+  Map<String, Object> _payload() {
+    final programa = _programa!;
+    return {
+      'programa_id': programa.id,
+      'plan': _plan.text.trim(),
+      'creditos_totales': int.parse(_creditos.text),
+      'cursos': [
+        for (final curso in _cursos)
+          {
+            'codigo': curso.codigo.text.trim(),
+            'nombre': curso.nombre.text.trim(),
+            'nivel': int.parse(curso.nivel.text),
+            'creditos': int.parse(curso.creditos.text),
+            'prerequisitos': curso.prerequisitos.text
+                .split(',')
+                .map((value) => value.trim())
+                .where((value) => value.isNotEmpty)
+                .toList(),
+          },
+      ],
+    };
+  }
+
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false) || _programa == null) {
       return;
@@ -96,25 +119,7 @@ class _MallaFormDialogState extends State<_MallaFormDialog> {
       _error = null;
     });
     try {
-      await widget.mallaService.crear({
-        'programa_id': _programa!.id,
-        'plan': _plan.text.trim(),
-        'creditos_totales': int.parse(_creditos.text),
-        'cursos': [
-          for (final curso in _cursos)
-            {
-              'codigo': curso.codigo.text.trim(),
-              'nombre': curso.nombre.text.trim(),
-              'nivel': int.parse(curso.nivel.text),
-              'creditos': int.parse(curso.creditos.text),
-              'prerequisitos': curso.prerequisitos.text
-                  .split(',')
-                  .map((value) => value.trim())
-                  .where((value) => value.isNotEmpty)
-                  .toList(),
-            },
-        ],
-      });
+      await widget.mallaService.crear(_payload());
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
@@ -133,6 +138,111 @@ class _MallaFormDialogState extends State<_MallaFormDialog> {
     });
   }
 
+  Widget _buildProgramContent(
+    BuildContext context,
+    AsyncSnapshot<List<AdminProgram>> snapshot,
+  ) {
+    if (snapshot.hasError) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            adminErrorMessage(snapshot.error),
+            style: const TextStyle(color: AppColors.danger),
+          ),
+          TextButton.icon(
+            onPressed: _reloadPrograms,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Reintentar'),
+          ),
+        ],
+      );
+    }
+    if (!snapshot.hasData) {
+      return const SizedBox(
+        height: 120,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return _buildForm(snapshot.data!);
+  }
+
+  Widget _buildForm(List<AdminProgram> programs) => Form(
+    key: _formKey,
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error != null)
+            Text(_error!, style: const TextStyle(color: AppColors.danger)),
+          DropdownButtonFormField<AdminProgram>(
+            initialValue: _programa,
+            decoration: const InputDecoration(
+              labelText: 'Programa académico',
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              for (final program in programs)
+                DropdownMenuItem(value: program, child: Text(program.nombre)),
+            ],
+            onChanged: (value) => setState(() => _programa = value),
+            validator: (value) =>
+                value == null ? 'Selecciona un programa.' : null,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _plan,
+                  decoration: const InputDecoration(
+                    labelText: 'Código del plan',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Requerido'
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  controller: _creditos,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Créditos totales',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) =>
+                      _validateInteger(value, min: 1, max: 500),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Text('Cursos', style: TextStyle(fontWeight: FontWeight.w700)),
+          for (var i = 0; i < _cursos.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: _CursoFields(
+                index: i,
+                curso: _cursos[i],
+                onRemove: _cursos.length == 1
+                    ? null
+                    : () => setState(() => _cursos.removeAt(i)),
+              ),
+            ),
+          TextButton.icon(
+            onPressed: () => setState(() => _cursos.add(_CursoForm())),
+            icon: const Icon(Icons.add),
+            label: const Text('Agregar curso'),
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -141,116 +251,7 @@ class _MallaFormDialogState extends State<_MallaFormDialog> {
       width: 620,
       child: FutureBuilder<List<AdminProgram>>(
         future: _programs,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  adminErrorMessage(snapshot.error),
-                  style: const TextStyle(color: AppColors.danger),
-                ),
-                TextButton.icon(
-                  onPressed: _reloadPrograms,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Reintentar'),
-                ),
-              ],
-            );
-          }
-          if (!snapshot.hasData) {
-            return const SizedBox(
-              height: 120,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          final programs = snapshot.data!;
-          return Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_error != null)
-                    Text(
-                      _error!,
-                      style: const TextStyle(color: AppColors.danger),
-                    ),
-                  DropdownButtonFormField<AdminProgram>(
-                    initialValue: _programa,
-                    decoration: const InputDecoration(
-                      labelText: 'Programa académico',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: [
-                      for (final program in programs)
-                        DropdownMenuItem(
-                          value: program,
-                          child: Text(program.nombre),
-                        ),
-                    ],
-                    onChanged: (value) => setState(() => _programa = value),
-                    validator: (value) =>
-                        value == null ? 'Selecciona un programa.' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _plan,
-                          decoration: const InputDecoration(
-                            labelText: 'Código del plan',
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (value) =>
-                              value == null || value.trim().isEmpty
-                              ? 'Requerido'
-                              : null,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _creditos,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Créditos totales',
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (value) =>
-                              _validateInteger(value, min: 1, max: 500),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Cursos',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  for (var i = 0; i < _cursos.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: _CursoFields(
-                        index: i,
-                        curso: _cursos[i],
-                        onRemove: _cursos.length == 1
-                            ? null
-                            : () => setState(() => _cursos.removeAt(i)),
-                      ),
-                    ),
-                  TextButton.icon(
-                    onPressed: () => setState(() => _cursos.add(_CursoForm())),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Agregar curso'),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+        builder: _buildProgramContent,
       ),
     ),
     actions: [

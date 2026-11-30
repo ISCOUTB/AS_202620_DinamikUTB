@@ -134,7 +134,10 @@ def listar_estudiantes(
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
-    responses={409: {"description": "Código estudiantil o correo ya registrado"}},
+    responses={
+        409: {"description": "Código estudiantil o correo ya registrado"},
+        422: {"description": "Correo o programa no válidos"},
+    },
 )
 def crear_estudiante(payload: EstudianteCreateIn, gestor: GestorUser, db: DbSession):
     email_limpio = _correo_institucional(payload.email)

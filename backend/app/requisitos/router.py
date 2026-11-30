@@ -60,7 +60,11 @@ def listar_catalogo(_usuario: CurrentUser, db: DbSession, programa_id: int | Non
     return [_catalogo_dict(item, programas.get(item.programa_id, "")) for item in q.all()]
 
 
-@router.post("/catalogo", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/catalogo",
+    status_code=status.HTTP_201_CREATED,
+    responses={404: {"description": "Programa no encontrado"}},
+)
 def crear_requisito_catalogo(payload: RequisitoCatalogoIn, _admin: AdminUser, db: DbSession):
     prog = db.get(Programa, payload.programa_id)
     if not prog:

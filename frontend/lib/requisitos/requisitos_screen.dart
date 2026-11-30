@@ -39,86 +39,91 @@ class _RequisitosScreenState extends State<RequisitosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // En las pruebas de widget la pantalla se monta sin ApiClient; en ese caso
-    // se conserva la vista sencilla de requisitos.
     ApiClient? api;
     try {
       api = context.read<ApiClient>();
     } on ProviderNotFoundException {
       api = null;
     }
+    return api == null ? _simpleRequirements() : _graduationRoute(api);
+  }
 
-    if (api != null) {
-      return _FondoRequisitos(
-        child: AsyncView<List<RutaRequisito>>(
-          load: () => ProgresoService(api!).obtenerRuta(widget.estudianteId),
-          builder: (context, ruta) => _ContenidoRuta(ruta: ruta),
-        ),
+  Widget _graduationRoute(ApiClient api) => _FondoRequisitos(
+    child: AsyncView<List<RutaRequisito>>(
+      load: () => ProgresoService(api).obtenerRuta(widget.estudianteId),
+      builder: (context, route) => _ContenidoRuta(ruta: route),
+    ),
+  );
+
+  Widget _simpleRequirements() => AsyncView<List<Requisito>>(
+    load: () => widget.service.obtenerRequisitos(widget.estudianteId),
+    builder: _buildSimpleRequirements,
+  );
+
+  Widget _buildSimpleRequirements(
+    BuildContext context,
+    List<Requisito> requirements,
+  ) {
+    if (requirements.isEmpty) {
+      return const PageList(
+        children: [
+          Padding(
+            padding: EdgeInsets.only(top: 48),
+            child: Center(child: Text('No tienes requisitos registrados.')),
+          ),
+        ],
       );
     }
-
-    return AsyncView<List<Requisito>>(
-      load: () => widget.service.obtenerRequisitos(widget.estudianteId),
-      builder: (context, requisitos) {
-        if (requisitos.isEmpty) {
-          return const PageList(
-            children: [
-              Padding(
-                padding: EdgeInsets.only(top: 48),
-                child: Center(child: Text('No tienes requisitos registrados.')),
+    final visible = _filtro == null
+        ? requirements
+        : requirements.where((item) => item.estado == _filtro).toList();
+    return PageList(
+      children: [
+        _filterChoices(),
+        const SizedBox(height: 16),
+        if (visible.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 32),
+            child: Center(
+              child: Text(
+                'No hay requisitos con este estado.',
+                style: TextStyle(color: AppColors.textMuted),
               ),
-            ],
-          );
-        }
-        final visibles = _filtro == null
-            ? requisitos
-            : requisitos.where((r) => r.estado == _filtro).toList();
-        return PageList(
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ChoiceChip(
-                  label: const Text('Todos'),
-                  selected: _filtro == null,
-                  onSelected: (_) => setState(() => _filtro = null),
-                ),
-                for (final estado in EstadoRequisito.values)
-                  ChoiceChip(
-                    label: Text(switch (estado) {
-                      EstadoRequisito.cumplido => 'Cumplidos',
-                      EstadoRequisito.enProceso => 'En curso',
-                      EstadoRequisito.pendiente => 'Pendientes',
-                    }),
-                    selected: _filtro == estado,
-                    onSelected: (_) => setState(() => _filtro = estado),
-                  ),
-              ],
             ),
-            const SizedBox(height: 16),
-            if (visibles.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 32),
-                child: Center(
-                  child: Text(
-                    'No hay requisitos con este estado.',
-                    style: TextStyle(color: AppColors.textMuted),
-                  ),
-                ),
-              )
-            else
-              ResponsiveGrid(
-                minTileWidth: 320,
-                children: [
-                  for (final r in visibles) RequisitoCard(requisito: r),
-                ],
-              ),
-          ],
-        );
-      },
+          )
+        else
+          ResponsiveGrid(
+            minTileWidth: 320,
+            children: [
+              for (final requirement in visible)
+                RequisitoCard(requisito: requirement),
+            ],
+          ),
+      ],
     );
   }
+
+  Widget _filterChoices() => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      ChoiceChip(
+        label: const Text('Todos'),
+        selected: _filtro == null,
+        onSelected: (_) => setState(() => _filtro = null),
+      ),
+      for (final estado in EstadoRequisito.values)
+        ChoiceChip(
+          label: Text(switch (estado) {
+            EstadoRequisito.cumplido => 'Cumplidos',
+            EstadoRequisito.enProceso => 'En curso',
+            EstadoRequisito.pendiente => 'Pendientes',
+          }),
+          selected: _filtro == estado,
+          onSelected: (_) => setState(() => _filtro = estado),
+        ),
+    ],
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -134,9 +139,7 @@ class _FondoRequisitos extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      const DecoratedBox(
-        decoration: BoxDecoration(color: Color(0xFFE00D3B)),
-      ),
+      const DecoratedBox(decoration: BoxDecoration(color: Color(0xFFE00D3B))),
       Image.asset(
         'assets/images/requisitos_fondo.png',
         fit: BoxFit.cover,
@@ -174,7 +177,12 @@ class _ContenidoRuta extends StatelessWidget {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(compacto ? 14 : 28, 16, compacto ? 14 : 28, 40),
+      padding: EdgeInsets.fromLTRB(
+        compacto ? 14 : 28,
+        16,
+        compacto ? 14 : 28,
+        40,
+      ),
       children: [
         Center(
           child: ConstrainedBox(
@@ -322,14 +330,14 @@ class _HeroRequisitosState extends State<_HeroRequisitos>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
+                    const Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
                         _Etiqueta(
                           icono: Icons.checklist_rounded,
                           texto: 'Requisitos de grado',
-                          tono: const Color(0xFF7DD3FC),
+                          tono: Color(0xFF7DD3FC),
                         ),
                         _Etiqueta(
                           icono: Icons.emoji_events_rounded,
@@ -414,9 +422,7 @@ class _HeroRequisitosState extends State<_HeroRequisitos>
               children: [
                 SizedBox(height: altoHero * 0.82, child: caja),
                 const SizedBox(height: 10),
-                Center(
-                  child: _Mascota(ancho: 230, flota: _flota),
-                ),
+                Center(child: _Mascota(ancho: 230, flota: _flota)),
               ],
             )
           : ConstrainedBox(
@@ -428,10 +434,7 @@ class _HeroRequisitosState extends State<_HeroRequisitos>
                     child: FittedBox(
                       fit: BoxFit.contain,
                       alignment: Alignment.center,
-                      child: _Mascota(
-                        ancho: altoHero,
-                        flota: _flota,
-                      ),
+                      child: _Mascota(ancho: altoHero, flota: _flota),
                     ),
                   ),
                   const SizedBox(width: 14),

@@ -12,6 +12,7 @@ from app.curriculo.schemas import (
     ProgresoCursoIn,
     ProgresoMallaOut,
 )
+from app.estudiantes.service import obtener_estudiante
 from app.usuarios.dependencies import AdminUser, CurrentUser, GestorUser, verificar_acceso_estudiante
 
 router = APIRouter(prefix="/malla", tags=["currículo"])
@@ -133,7 +134,7 @@ def consultar_historial_malla(
     verificar_acceso_estudiante(db, usuario, codigo_estudiantil)
     filas = progreso.obtener_historial(db, codigo_estudiantil)
     if not filas:
-        estudiante = service.obtener_estudiante(db, codigo_estudiantil)
+        estudiante = obtener_estudiante(db, codigo_estudiantil)
         if estudiante is None:
             raise HTTPException(status_code=404, detail="Estudiante no encontrado")
     return [

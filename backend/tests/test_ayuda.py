@@ -27,6 +27,11 @@ COORD_IND = "coord.industrial@test.dev"
 def escenario():
     _cache.clear()
     with TestingSessionLocal() as db:
+        # El helper de autenticación siembra un directorio genérico; aquí se
+        # reemplaza por el directorio exacto de este escenario de aislamiento.
+        db.query(CoordinadorPrograma).filter(
+            CoordinadorPrograma.correo.in_([COORD_SIS, COORD_IND])
+        ).delete(synchronize_session=False)
         db.add_all(
             [
                 Estudiante(codigo_estudiantil="T000111111", nombre="Ana", programa=SISTEMAS, semestre=7),
@@ -60,7 +65,18 @@ def _alumno(codigo="T000111111"):
 
 
 def _coord(correo=COORD_SIS):
-    return _h("coordinador", email=correo)
+    headers = _h("coordinador", email=correo)
+    # El helper siembra un directorio genérico para cualquier coordinador;
+    # en este archivo cada correo debe ver únicamente su programa real.
+    esperado = {COORD_SIS: SISTEMAS, COORD_IND: INDUSTRIAL}.get(correo)
+    if esperado:
+        with TestingSessionLocal() as db:
+            db.query(CoordinadorPrograma).filter(
+                CoordinadorPrograma.correo == correo.lower(),
+                CoordinadorPrograma.programa != esperado,
+            ).delete(synchronize_session=False)
+            db.commit()
+    return headers
 
 
 def _crear(headers, **cambios):

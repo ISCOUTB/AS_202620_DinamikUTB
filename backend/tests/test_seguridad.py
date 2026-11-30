@@ -141,9 +141,9 @@ def test_cors_rechaza_origenes_no_permitidos():
 def test_estudiantes_no_expone_campos_internos():
     headers = autenticar("coordinador")
     with TestingSessionLocal() as db:
-        db.add(Estudiante(codigo_estudiantil="T000123456", nombre="Ana", programa="Sistemas"))
+        db.add(Estudiante(codigo_estudiantil="T000888888", nombre="Ana", programa="Sistemas"))
         db.commit()
 
-    cuerpo = client.get("/estudiantes/T000123456", headers=headers).json()
+    cuerpo = client.get("/estudiantes/T000888888", headers=headers).json()
 
     assert set(cuerpo) == {"id", "codigo_estudiantil", "nombre", "programa"}

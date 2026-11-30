@@ -40,7 +40,10 @@ class _AppShellState extends State<AppShell> {
   /// Las demás tienen fondo claro y la barra se oscurece. Así el icono
   /// seleccionado siempre se distingue (nunca blanco sobre blanco).
   static bool _fondoEsOscuro(String etiqueta) =>
-      etiqueta == 'Perfil' || etiqueta == 'Malla' || etiqueta == 'Requisitos';
+      etiqueta == 'Perfil' ||
+      etiqueta == 'Malla' ||
+      etiqueta == 'Requisitos' ||
+      etiqueta == 'Ayuda';
 
   @override
   Widget build(BuildContext context) {

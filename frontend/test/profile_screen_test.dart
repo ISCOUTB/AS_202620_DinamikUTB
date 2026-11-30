@@ -35,6 +35,7 @@ void main() {
 
     expect(find.text('Ana Torres'), findsNWidgets(2));
     expect(find.text('T00012345'), findsOneWidget);
+    expect(find.text('Editar datos'), findsNothing);
     await tester.scrollUntilVisible(
       find.text('Actualizar contraseña'),
       250,

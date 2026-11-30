@@ -32,6 +32,6 @@ def test_consultar_estudiante_existente():
 def test_consultar_estudiante_inexistente_devuelve_404():
     headers = autenticar("coordinador")
 
-    response = client.get("/estudiantes/T999999999", headers=headers)
+    response = client.get("/estudiantes/T000000000", headers=headers)
 
     assert response.status_code == 404

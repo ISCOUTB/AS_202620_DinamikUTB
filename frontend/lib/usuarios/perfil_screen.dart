@@ -100,12 +100,6 @@ class PerfilScreen extends StatelessWidget {
             _PanelOscuro(
               titulo: 'Información del estudiante',
               subtitulo: 'Todo lo que sabemos de tu cuenta institucional.',
-              accion: _BotonAccion(
-                texto: 'Editar datos',
-                icono: Icons.edit_outlined,
-                relleno: false,
-                onPressed: () => _abrirCuenta(context, AccountPage.perfil),
-              ),
               children: [
                 LayoutBuilder(
                   builder: (context, constraints) {
@@ -462,42 +456,25 @@ class _MascotaConfundida extends StatelessWidget {
   const _MascotaConfundida();
 
   @override
-  Widget build(BuildContext context) => Stack(
-    alignment: Alignment.center,
-    children: [
-      Positioned.fill(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            gradient: const RadialGradient(
-              center: Alignment(0, 0.05),
-              radius: 0.75,
-              colors: [Color(0x8CA855F7), Color(0x00A855F7)],
-            ),
+  Widget build(BuildContext context) => Image.asset(
+    'assets/images/mascota_confundida.png',
+    fit: BoxFit.contain,
+    // En las pruebas de widget el PNG no llega a decodificar; se deja un
+    // hueco del mismo tamaño para no mover el resto del diseño.
+    errorBuilder: (context, error, stackTrace) => const SizedBox(
+      width: double.infinity,
+      height: 240,
+      child: Center(
+        child: Text(
+          '?',
+          style: TextStyle(
+            color: Color(0xFFC4B5FD),
+            fontSize: 96,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),
-      Image.asset(
-        'assets/images/mascota_confundida.png',
-        fit: BoxFit.contain,
-        // En las pruebas de widget el PNG no llega a decodificar; se deja un
-        // hueco del mismo tamaño para no mover el resto del diseño.
-        errorBuilder: (context, error, stackTrace) => const SizedBox(
-          width: double.infinity,
-          height: 240,
-          child: Center(
-            child: Text(
-              '?',
-              style: TextStyle(
-                color: Color(0xFFC4B5FD),
-                fontSize: 96,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ),
-      ),
-    ],
+    ),
   );
 }
 
@@ -510,12 +487,10 @@ class _PanelOscuro extends StatelessWidget {
     required this.titulo,
     required this.subtitulo,
     required this.children,
-    this.accion,
   });
 
   final String titulo;
   final String subtitulo;
-  final Widget? accion;
   final List<Widget> children;
 
   @override
@@ -540,11 +515,7 @@ class _PanelOscuro extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _EncabezadoSeccion(
-          titulo: titulo,
-          subtitulo: subtitulo,
-          accion: accion,
-        ),
+        _EncabezadoSeccion(titulo: titulo, subtitulo: subtitulo),
         const SizedBox(height: 18),
         ...children,
       ],
@@ -553,53 +524,30 @@ class _PanelOscuro extends StatelessWidget {
 }
 
 class _EncabezadoSeccion extends StatelessWidget {
-  const _EncabezadoSeccion({
-    required this.titulo,
-    required this.subtitulo,
-    this.accion,
-  });
+  const _EncabezadoSeccion({required this.titulo, required this.subtitulo});
 
   final String titulo;
   final String subtitulo;
-  final Widget? accion;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final bloque = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            titulo,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitulo,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: const Color(0xFF94A3B8)),
-          ),
-        ],
-      );
-      if (accion == null) return bloque;
-      if (constraints.maxWidth < 520) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [bloque, const SizedBox(height: 12), accion!],
-        );
-      }
-      return Row(
-        children: [
-          Expanded(child: bloque),
-          const SizedBox(width: 12),
-          accion!,
-        ],
-      );
-    },
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        titulo,
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        subtitulo,
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(color: const Color(0xFF94A3B8)),
+      ),
+    ],
   );
 }
 

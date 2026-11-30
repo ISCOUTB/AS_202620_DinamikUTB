@@ -12,9 +12,12 @@ def autenticar(rol: str, codigo: str | None = None, email: str | None = None) ->
         usuario = crear_usuario(db, email, PASSWORD, rol, codigo)
         if rol == "coordinador":
             from app.ayuda.models import CoordinadorPrograma
+            from app.curriculo.catalogo import NOMBRE_PROGRAMA
             from app.estudiantes.models import Estudiante
             if email not in ("nadie@test.dev",):
-                for programa in ("Ingeniería de Sistemas", "Sistemas"):
+                # El directorio incluye el programa real de la malla además de
+                # los nombres cortos usados por las pruebas de requisitos.
+                for programa in ("Ingeniería de Sistemas", "Sistemas", NOMBRE_PROGRAMA):
                     if db.query(CoordinadorPrograma).filter(
                         CoordinadorPrograma.correo == email,
                         CoordinadorPrograma.programa == programa,

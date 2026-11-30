@@ -62,6 +62,49 @@
         "title": "CoordinadorOut",
         "type": "object"
       },
+      "CursoMallaIn": {
+        "additionalProperties": false,
+        "properties": {
+          "codigo": {
+            "pattern": "^[A-Za-z0-9\\-]{4,20}$",
+            "title": "Codigo",
+            "type": "string"
+          },
+          "creditos": {
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Creditos",
+            "type": "integer"
+          },
+          "nivel": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Nivel",
+            "type": "integer"
+          },
+          "nombre": {
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "prerequisitos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Prerequisitos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "codigo",
+          "nombre",
+          "nivel",
+          "creditos"
+        ],
+        "title": "CursoMallaIn",
+        "type": "object"
+      },
       "CursoMallaOut": {
         "properties": {
           "codigo": {
@@ -298,6 +341,13 @@
             "title": "Email",
             "type": "string"
           },
+          "estados_requisitos": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Estados Requisitos",
+            "type": "object"
+          },
           "nombre": {
             "title": "Nombre",
             "type": "string"
@@ -386,6 +436,44 @@
           "password"
         ],
         "title": "LoginIn",
+        "type": "object"
+      },
+      "MallaCreateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "creditos_totales": {
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Creditos Totales",
+            "type": "integer"
+          },
+          "cursos": {
+            "items": {
+              "$ref": "#/components/schemas/CursoMallaIn"
+            },
+            "minItems": 1,
+            "title": "Cursos",
+            "type": "array"
+          },
+          "plan": {
+            "maxLength": 20,
+            "minLength": 2,
+            "title": "Plan",
+            "type": "string"
+          },
+          "programa_id": {
+            "minimum": 1.0,
+            "title": "Programa Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "programa_id",
+          "plan",
+          "creditos_totales",
+          "cursos"
+        ],
+        "title": "MallaCreateIn",
         "type": "object"
       },
       "MallaOut": {
@@ -2805,6 +2893,50 @@
           }
         },
         "summary": "Consultar Malla",
+        "tags": [
+          "currículo"
+        ]
+      },
+      "post": {
+        "operationId": "crear_malla_malla_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MallaCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MallaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Crear Malla",
         "tags": [
           "currículo"
         ]

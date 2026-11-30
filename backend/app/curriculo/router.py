@@ -7,11 +7,12 @@ from app.core.validation import CodigoEstudiantilPath
 from app.curriculo import progreso, service
 from app.curriculo.schemas import (
     CursoProgresoOut,
+    MallaCreateIn,
     MallaOut,
     ProgresoCursoIn,
     ProgresoMallaOut,
 )
-from app.usuarios.dependencies import CurrentUser, GestorUser, verificar_acceso_estudiante
+from app.usuarios.dependencies import AdminUser, CurrentUser, GestorUser, verificar_acceso_estudiante
 
 router = APIRouter(prefix="/malla", tags=["currículo"])
 
@@ -39,6 +40,22 @@ def consultar_malla(
         return service.obtener_malla(db, programa)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("", response_model=MallaOut, status_code=201)
+def crear_malla(payload: MallaCreateIn, _admin: AdminUser, db: DbSession):
+    try:
+        return service.crear_malla(
+            db,
+            payload.programa_id,
+            payload.plan,
+            payload.creditos_totales,
+            [curso.model_dump() for curso in payload.cursos],
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get(

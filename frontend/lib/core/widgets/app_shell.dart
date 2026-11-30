@@ -11,12 +11,14 @@ class ShellDestination {
     required this.icon,
     required this.selectedIcon,
     required this.builder,
+    this.showInNav = true,
   });
 
   final String label;
   final IconData icon;
   final IconData selectedIcon;
   final WidgetBuilder builder;
+  final bool showInNav;
 }
 
 /// Navegación adaptativa: una sola barra inferior con solo iconos en todos
@@ -211,8 +213,6 @@ class _AppShellState extends State<AppShell> {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
-                      const _LogoUTB(alto: 34),
-                      const SizedBox(width: 11),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -283,6 +283,8 @@ class _AppShellState extends State<AppShell> {
                         ],
                       ),
                       const Spacer(),
+                      const _LogoUTB(alto: 34),
+                      const SizedBox(width: 11),
                       if (usuario != null)
                         _ChipUsuario(
                           inicial: usuario.email.isEmpty
@@ -290,22 +292,16 @@ class _AppShellState extends State<AppShell> {
                               : usuario.email[0].toUpperCase(),
                           correo: mostrarCorreo ? usuario.email : null,
                           rol: mostrarCorreo ? usuario.rol.etiqueta : null,
+                          onProfile: () {
+                            final profileIndex =
+                                destinos.indexWhere((d) => d.label == 'Perfil');
+                            if (profileIndex >= 0) {
+                              setState(() => _indice = profileIndex);
+                            }
+                          },
+                          onLogout: () =>
+                              context.read<AuthController>().cerrarSesion(),
                         ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Cerrar sesión',
-                        color: AppColors.textMuted,
-                        hoverColor: const Color(0xFFFFEDF5),
-                        iconSize: 20,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 34,
-                          height: 34,
-                        ),
-                        icon: const Icon(Icons.logout_rounded),
-                        onPressed: () =>
-                            context.read<AuthController>().cerrarSesion(),
-                      ),
                     ],
                   ),
                 ),
@@ -361,14 +357,50 @@ class _Bruma extends StatelessWidget {
 
 /// Perfil del usuario en la cabecera: avatar con degradado y correo.
 class _ChipUsuario extends StatelessWidget {
-  const _ChipUsuario({required this.inicial, this.correo, this.rol});
+  const _ChipUsuario({
+    required this.inicial,
+    this.correo,
+    this.rol,
+    required this.onProfile,
+    required this.onLogout,
+  });
 
   final String inicial;
   final String? correo;
   final String? rol;
+  final VoidCallback onProfile;
+  final VoidCallback onLogout;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+    tooltip: 'Opciones de cuenta',
+    onSelected: (value) {
+      if (value == 'profile') onProfile();
+      if (value == 'logout') onLogout();
+    },
+    itemBuilder: (context) => [
+      const PopupMenuItem(
+        value: 'profile',
+        child: Row(
+          children: [
+            Icon(Icons.person_outline, size: 18),
+            SizedBox(width: 8),
+            Text('Ir al perfil'),
+          ],
+        ),
+      ),
+      const PopupMenuItem(
+        value: 'logout',
+        child: Row(
+          children: [
+            Icon(Icons.logout_rounded, size: 18),
+            SizedBox(width: 8),
+            Text('Cerrar sesión'),
+          ],
+        ),
+      ),
+    ],
+    child: Container(
     padding: EdgeInsets.fromLTRB(4, 4, correo == null ? 4 : 11, 4),
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: 0.8),
@@ -440,6 +472,7 @@ class _ChipUsuario extends StatelessWidget {
         ],
       ],
     ),
+    ),
   );
 }
 
@@ -510,7 +543,7 @@ class _BarraInferior extends StatelessWidget {
         indicatorColor: indicador,
         elevation: 0,
         destinations: [
-          for (final d in destinos)
+          for (final d in destinos.where((d) => d.showInNav))
             NavigationDestination(
               icon: _IconoNav(icono: d.icon),
               selectedIcon: _IconoNav(icono: d.selectedIcon),

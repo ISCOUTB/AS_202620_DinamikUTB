@@ -11,10 +11,10 @@ from app.core.validation import CodigoEstudiantilPath
 from app.estudiantes import service
 from app.estudiantes.models import Estudiante
 from app.programas.models import Programa
-from app.requisitos.models import Requisito
-from app.usuarios.dependencies import CurrentUser, GestorUser, verificar_acceso_estudiante
+from app.requisitos.models import Requisito, RequisitoPrograma
 from app.usuarios.models import Usuario
 from app.usuarios.roles import Rol
+from app.usuarios.dependencies import CurrentUser, GestorUser, verificar_acceso_estudiante
 from .schemas import EstudianteOut
 
 router = APIRouter(prefix="/estudiantes", tags=["estudiantes"])
@@ -28,6 +28,7 @@ class EstudianteCreateIn(BaseModel):
     codigo_estudiantil: str
     programa: str
     semestre: int = Field(default=1, ge=1, le=12)
+    estados_requisitos: dict[int, str] = Field(default_factory=dict)
 
 
 class EstudianteAdminUpdateIn(BaseModel):
@@ -135,7 +136,7 @@ def listar_estudiantes(
     status_code=status.HTTP_201_CREATED,
     responses={409: {"description": "Código estudiantil o correo ya registrado"}},
 )
-def crear_estudiante(payload: EstudianteCreateIn, _gestor: GestorUser, db: DbSession):
+def crear_estudiante(payload: EstudianteCreateIn, gestor: GestorUser, db: DbSession):
     email_limpio = _correo_institucional(payload.email)
     prog = _programa_existente(db, payload.programa)
 
@@ -162,6 +163,33 @@ def crear_estudiante(payload: EstudianteCreateIn, _gestor: GestorUser, db: DbSes
     )
     db.add(estudiante)
     db.add(usuario)
+    db.flush()
+
+    # Asigna todos los requisitos activos del programa. Los administradores
+    # solo pueden registrarlos como pendientes; los coordinadores pueden
+    # marcar su validación inicial.
+    requisitos = (
+        db.query(RequisitoPrograma)
+        .filter(
+            RequisitoPrograma.programa_id == prog.id,
+            RequisitoPrograma.activo.is_(True),
+        )
+        .all()
+    )
+    for catalogo in requisitos:
+        estado = payload.estados_requisitos.get(catalogo.id, "pendiente")
+        if gestor.rol == Rol.ADMINISTRADOR.value:
+            estado = "pendiente"
+        if estado not in {"pendiente", "en_proceso", "cumplido"}:
+            estado = "pendiente"
+        db.add(
+            Requisito(
+                estudiante_id=estudiante.codigo_estudiantil,
+                nombre=catalogo.nombre,
+                estado=estado,
+                catalogo_id=catalogo.id,
+            )
+        )
     db.commit()
     db.refresh(estudiante)
     return {

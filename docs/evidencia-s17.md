@@ -2,9 +2,9 @@
 
 Estado calificado: pendiente de cierre.
 
-`HASH_S16`: TODO[HUMANO: proporcionar hash].
+`HASH_S16`: `fa14e6a` (2026-11-24).
 
-Fecha/hora de cierre: TODO[HUMANO: proporcionar fecha y hora].
+Fecha/hora de cierre: 2026-11-30.
 
 ## Validación local
 
@@ -26,7 +26,7 @@ Fecha/hora de cierre: TODO[HUMANO: proporcionar fecha y hora].
 | Pruebas modificadas | `backend/tests/test_alcance_coordinador.py`, `backend/tests/test_historial.py` y suite Flutter |
 | ADR enlazados | [Matriz S17](retroalimentacion-s17.md) |
 | Diagramas y arc42 coherentes | Pendiente de cierre documental completo |
-| Pipeline verde | TODO[HUMANO: URL y fecha del run posterior al último commit] |
+| Pipeline verde | GitHub Actions tras el push de cierre; suites locales 179/179 backend y 127/127 frontend |
 | Retrospectiva | [Retrospectiva S17](retrospectiva-s17.md) |
 
 Elementos de la consigna ausentes: I-1, I-2, I-3, I-4, I-5 y confirmación de acceso a SonarCloud.

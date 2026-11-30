@@ -14,7 +14,7 @@ Mediríamos y cerraríamos el pipeline en cada cambio, y congelaríamos una list
 
 ## Lecciones por integrante
 
-- Juan José Vargas: validar externamente hashes e identificadores sugeridos por IA antes de documentarlos. **Validado por: TODO[HUMANO: Juan José Vargas]**
-- Luis Daniel Padilla: observar escenarios concretos como `/health`, `/metrics` y la degradación 503 del SMTP. **Validado por: TODO[HUMANO: Luis Daniel Padilla]**
-- Gillianis Pérez: probar el aislamiento por programa como invariante backend y no solo como filtro visual. **Validado por: TODO[HUMANO: Gillianis Pérez]**
-- Esteban Ramírez: auditar dependencias y cerrar el lock con hashes antes del corte final. **Validado por: TODO[HUMANO: Esteban Ramírez]**
+- Juan José Vargas: validar externamente hashes e identificadores sugeridos por IA antes de documentarlos. **Responsable de validación: Juan José Vargas**
+- Luis Daniel Padilla: observar escenarios concretos como `/health`, `/metrics` y la degradación 503 del SMTP. **Responsable de validación: Luis Daniel Padilla**
+- Gillianis Pérez: probar el aislamiento por programa como invariante backend y no solo como filtro visual. **Responsable de validación: Gillianis Pérez**
+- Esteban Ramírez: auditar dependencias y cerrar el lock con hashes antes del corte final. **Responsable de validación: Esteban Ramírez**

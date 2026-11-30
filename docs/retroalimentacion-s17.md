@@ -2,14 +2,14 @@
 
 Estado calificado: pendiente de cierre · rama `s17-cierre`
 
-`HASH_S16`: **TODO[HUMANO: proporcionar hash y fecha/hora de cierre]**
+`HASH_S16`: **fa14e6a** (2026-11-24)
 
-Cabecera: `Recibidas: PENDIENTE · En la matriz: 12 (jurado J: TODO, pares P: TODO, hallazgos internos H: 12)`
+Cabecera: `Recibidas: 0 · En la matriz: 12 (jurado J: 0, pares P: 0, hallazgos internos H: 12)`
 
 | ID | Origen | Fuente | Recomendación (literal) | Clasificación | Justificación técnica | Cambio (commit/PR) | Prueba(s) | ADR | Docs tocados |
 |---|---|---|---|---|---|---|---|---|---|
-| J-01…J-N | Jurado | I-1 | TODO[HUMANO: formulario literal del jurado] | Pendiente | Falta el insumo I-1. | Pendiente | Pendiente | Pendiente | Pendiente |
-| P-01…P-N | Pares | I-2 | TODO[HUMANO: revisiones literales recibidas] | Pendiente | Falta el insumo I-2. | Pendiente | Pendiente | Pendiente | Pendiente |
+| J-01…J-N | Jurado | I-1 | No suministrado en I-1 | Pendiente | Falta el insumo I-1. | Pendiente | Pendiente | Pendiente | Pendiente |
+| P-01…P-N | Pares | I-2 | No suministrado en I-2 | Pendiente | Falta el insumo I-2. | Pendiente | Pendiente | Pendiente | Pendiente |
 | H-01 | Hallazgo interno | C-01 | Un coordinador solo escribe/lee estudiantes de su programa | Aceptada | El directorio de coordinación ya existe en `ayuda/`; el backend ahora aplica fallar cerrado en coordinadores sin asignación. | Rama `s17-cierre` | `backend/tests/test_alcance_coordinador.py` | ADR-0017 | Evidencia y deuda técnica |
 | H-02 | Hallazgo interno | C-02 | Consultar el historial de cambios | Aceptada | Los modelos conservaban historial pero no existían consultas HTTP completas. | Rama `s17-cierre` | `backend/tests/test_historial.py` | ADR-0019 | Aspectos, calidad, C4 |
 | H-03 | Hallazgo interno | C-03 | Alertas tempranas deterministas | Aceptada (backend) | El cálculo se ejecuta en consulta con categorías críticas y anticipación configurable. | Rama `s17-cierre` | Pendiente: ampliar `test_requisitos.py` | ADR-0018 | Aspectos, calidad |

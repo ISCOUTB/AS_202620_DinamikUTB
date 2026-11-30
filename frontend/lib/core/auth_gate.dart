@@ -96,6 +96,7 @@ class _AuthGateState extends State<AuthGate> {
             onLogout: () =>
                 context.read<AuthController>().cerrarSesion(),
             service: context.read<AdminService>(),
+            mallaService: context.read<MallaService>(),
           );
         }
 
@@ -133,9 +134,16 @@ class _AuthGateState extends State<AuthGate> {
             estudiantes: estudiantes,
             requisitos: requisitos,
             administracion: context.read<AdminService>(),
+            usuario: usuario,
           ),
         ),
-        perfil,
+        ShellDestination(
+          label: 'Perfil',
+          icon: Icons.person_outline,
+          selectedIcon: Icons.person,
+          showInNav: false,
+          builder: (_) => PerfilScreen(usuario: usuario),
+        ),
       ];
     }
 

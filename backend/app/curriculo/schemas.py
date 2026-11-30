@@ -21,6 +21,25 @@ class MallaOut(BaseModel):
     cursos: list[CursoMallaOut]
 
 
+class CursoMallaIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    codigo: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9\-]{4,20}$")]
+    nombre: Annotated[str, StringConstraints(min_length=3, max_length=160)]
+    nivel: int = Field(ge=1, le=20)
+    creditos: int = Field(ge=0, le=30)
+    prerequisitos: list[str] = Field(default_factory=list)
+
+
+class MallaCreateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    programa_id: int = Field(ge=1)
+    plan: Annotated[str, StringConstraints(min_length=2, max_length=20)]
+    creditos_totales: int = Field(ge=1, le=500)
+    cursos: list[CursoMallaIn] = Field(min_length=1)
+
+
 EstadoCurso = Literal["aprobado", "en_curso", "pendiente"]
 
 

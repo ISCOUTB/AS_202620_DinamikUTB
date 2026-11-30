@@ -10,6 +10,8 @@ import 'admin_requirements_screen.dart';
 import 'package:frontend/administracion/service/admin_service.dart';
 import 'admin_settings_screen.dart';
 import 'admin_students_screen.dart';
+import 'package:frontend/curriculo/malla_service.dart';
+import 'admin_mallas_screen.dart';
 
 enum AdminSection {
   dashboard('Dashboard', Icons.space_dashboard_outlined),
@@ -19,6 +21,7 @@ enum AdminSection {
   seguimiento('Seguimiento académico', Icons.trending_up_rounded),
   reportes('Reportes y estadísticas', Icons.bar_chart_rounded),
   administradores('Administradores', Icons.admin_panel_settings_outlined),
+  mallas('Mallas curriculares', Icons.account_tree_outlined),
   configuracion('Configuración', Icons.tune_rounded);
 
   const AdminSection(this.label, this.icon);
@@ -32,11 +35,13 @@ class AdminPanelScreen extends StatefulWidget {
     required this.email,
     required this.onLogout,
     required this.service,
+    this.mallaService,
   });
 
   final String email;
   final VoidCallback onLogout;
   final AdminService service;
+  final MallaService? mallaService;
 
   @override
   State<AdminPanelScreen> createState() => _AdminPanelScreenState();
@@ -127,6 +132,12 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       service: widget.service,
       onLogout: widget.onLogout,
     ),
+    AdminSection.mallas => widget.mallaService == null
+      ? const Center(child: Text('El servicio de mallas no está disponible.'))
+      : AdminMallasScreen(
+          service: widget.service,
+          mallaService: widget.mallaService!,
+        ),
     AdminSection.configuracion => AdminSettingsScreen(email: widget.email),
   };
 
@@ -271,7 +282,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 child: TextField(
                   controller: _globalSearch,
                   textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _navigate(AdminSection.estudiantes),
+                  onChanged: (_) => _navigate(AdminSection.estudiantes),
                   decoration: InputDecoration(
                     hintText: 'Buscar estudiantes...',
                     hintStyle: const TextStyle(fontSize: 12),

@@ -38,6 +38,14 @@ void main() {
             headers: {'content-type': 'application/json; charset=utf-8'},
           );
         }
+        if (request.url.path == '/requisitos/catalogo') {
+          expect(request.url.queryParameters['programa_id'], '1');
+          return http.Response(
+            '[]',
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
         if (request.url.path == '/estudiantes' && request.method == 'POST') {
           createRequestCount++;
           expect(

@@ -1,11 +1,11 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import 'package:frontend/administracion/service/admin_service.dart';
 import 'package:frontend/administracion/widgets/student_registration_dialog.dart';
 import 'package:frontend/core/network/api_exception.dart';
 import 'package:frontend/core/theme/app_colors.dart';
-import 'package:frontend/core/validators.dart';
-import 'package:frontend/core/widgets/async_view.dart';
 import 'package:frontend/core/widgets/page_list.dart';
 import 'package:frontend/core/widgets/responsive_grid.dart';
 import 'package:frontend/estudiantes/estudiantes_service.dart';
@@ -13,6 +13,8 @@ import 'package:frontend/estudiantes/models.dart';
 import 'package:frontend/requisitos/models.dart';
 import 'package:frontend/requisitos/requisito_card.dart';
 import 'package:frontend/requisitos/requisitos_service.dart';
+import 'package:frontend/usuarios/models.dart';
+import 'package:frontend/administracion/widgets/admin_common_widgets.dart';
 
 class _DatosGestion {
   const _DatosGestion(this.estudiante, this.requisitos);
@@ -28,11 +30,13 @@ class GestionRequisitosScreen extends StatefulWidget {
     required this.estudiantes,
     required this.requisitos,
     required this.administracion,
+    this.usuario,
   });
 
   final EstudiantesService estudiantes;
   final RequisitosService requisitos;
   final AdminService administracion;
+  final Usuario? usuario;
 
   @override
   State<GestionRequisitosScreen> createState() =>
@@ -42,7 +46,14 @@ class GestionRequisitosScreen extends StatefulWidget {
 class _GestionRequisitosScreenState extends State<GestionRequisitosScreen> {
   final _formKey = GlobalKey<FormState>();
   final _codigo = TextEditingController();
+  late Future<List<AdminStudent>> _estudiantes;
   String? _consulta;
+
+  @override
+  void initState() {
+    super.initState();
+    _estudiantes = _cargarEstudiantes(null);
+  }
 
   @override
   void dispose() {
@@ -51,8 +62,25 @@ class _GestionRequisitosScreenState extends State<GestionRequisitosScreen> {
   }
 
   void _buscar() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() => _consulta = _codigo.text.trim());
+    final consulta = _codigo.text.trim();
+    setState(() {
+      _consulta = consulta;
+      _estudiantes = _cargarEstudiantes(consulta.isEmpty ? null : consulta);
+    });
+  }
+
+  Future<List<AdminStudent>> _cargarEstudiantes(String? consulta) =>
+      widget.administracion.estudiantes(
+        buscar: consulta,
+        programa: widget.usuario?.programa,
+      );
+
+  void _reintentarBusqueda() {
+    setState(() {
+      _estudiantes = _cargarEstudiantes(
+        _consulta == null || _consulta!.isEmpty ? null : _consulta,
+      );
+    });
   }
 
   Future<void> _registrarEstudiante() async {
@@ -60,6 +88,7 @@ class _GestionRequisitosScreenState extends State<GestionRequisitosScreen> {
     final creado = await StudentRegistrationDialog.show(
       context,
       widget.administracion,
+      allowRequirementCompletion: true,
     );
     if (!mounted || creado != true) return;
     messenger.showSnackBar(
@@ -82,9 +111,47 @@ class _GestionRequisitosScreenState extends State<GestionRequisitosScreen> {
     );
   }
 
+  Future<void> _abrirEstudiante(AdminStudent student) async {
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.35),
+      builder: (dialogContext) => BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+        child: Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760, maxHeight: 620),
+            child: FutureBuilder<_DatosGestion>(
+              future: _cargar(student.codigo),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(adminErrorMessage(snapshot.error)),
+                  );
+                }
+                if (!snapshot.hasData) {
+                  return const SizedBox(
+                    height: 220,
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                return _ResultadoGestion(
+                  datos: snapshot.data!,
+                  service: widget.requisitos,
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final consulta = _consulta;
     return Column(
       children: [
         Padding(
@@ -103,19 +170,13 @@ class _GestionRequisitosScreenState extends State<GestionRequisitosScreen> {
                             controller: _codigo,
                             maxLength: 20,
                             textInputAction: TextInputAction.search,
-                            onFieldSubmitted: (_) => _buscar(),
-                            validator: Validators.codigoEstudiantil,
+                            onChanged: (_) => _buscar(),
                             decoration: const InputDecoration(
-                              labelText: 'Código estudiantil',
+                              labelText: 'Buscar estudiante',
                               prefixIcon: Icon(Icons.search),
                               counterText: '',
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        FilledButton(
-                          onPressed: _buscar,
-                          child: const Text('Buscar'),
                         ),
                       ],
                     ),
@@ -150,20 +211,46 @@ class _GestionRequisitosScreenState extends State<GestionRequisitosScreen> {
           ),
         ),
         Expanded(
-          child: consulta == null
-              ? const Center(
-                  child: Text(
-                    'Busca un estudiante para gestionar sus requisitos.',
-                  ),
-                )
-              : AsyncView<_DatosGestion>(
-                  key: ValueKey(consulta),
-                  load: () => _cargar(consulta),
-                  builder: (context, datos) => _ResultadoGestion(
-                    datos: datos,
-                    service: widget.requisitos,
-                  ),
-                ),
+          child: FutureBuilder<List<AdminStudent>>(
+            future: _estudiantes,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return AdminLoadError(
+                  message: adminErrorMessage(snapshot.error),
+                  retry: _reintentarBusqueda,
+                );
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final students = snapshot.data!;
+              if (students.isEmpty) {
+                return const Center(
+                  child: Text('No se encontraron estudiantes.'),
+                );
+              }
+              return PageList(
+                children: [
+                  for (final student in students)
+                    Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          child: Text(student.nombre.isEmpty
+                              ? '?'
+                              : student.nombre[0].toUpperCase()),
+                        ),
+                        title: Text(student.nombre),
+                        subtitle: Text(
+                          '${student.codigo} · ${student.programa} · Semestre ${student.semestre ?? '—'}',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _abrirEstudiante(student),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ],
     );

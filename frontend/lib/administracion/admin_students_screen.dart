@@ -82,7 +82,7 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
               child: TextField(
                 controller: _search,
                 textInputAction: TextInputAction.search,
-                onSubmitted: (_) {
+                onChanged: (_) {
                   _offset = 0;
                   _refresh();
                 },
@@ -98,15 +98,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          IconButton.filledTonal(
-            tooltip: 'Buscar',
-            onPressed: () {
-              _offset = 0;
-              _refresh();
-            },
-            icon: const Icon(Icons.search, size: 18),
           ),
         ],
       ),

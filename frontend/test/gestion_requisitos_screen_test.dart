@@ -1,4 +1,5 @@
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -15,16 +16,21 @@ import 'package:frontend/requisitos/gestion_requisitos_screen.dart';
 
 // Cliente HTTP simulado.
 class FakeHttpClient extends http.BaseClient {
-  FakeHttpClient(this.handler);
+  FakeHttpClient(this.handler, {this.searchHandler});
 
   final Future<http.StreamedResponse> Function(http.BaseRequest request)
       handler;
+  final Future<http.StreamedResponse> Function(Uri url)? searchHandler;
 
   final List<http.BaseRequest> requests = [];
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) {
     requests.add(request);
+    if (request.method == 'GET' && request.url.path == '/estudiantes') {
+      return searchHandler?.call(request.url) ??
+          Future.value(respuesta(200, [estudianteJson()]));
+    }
     return handler(request);
   }
 }
@@ -47,8 +53,10 @@ Map<String, dynamic> estudianteJson() => {
       'id': 1,
       'codigo_estudiantil': '1234',
       'nombre': 'Juan Pérez',
+      'email': 'juan@utb.edu.co',
       'programa': 'Ingeniería de Sistemas',
       'semestre': 6,
+      'activo': true,
     };
 
 Map<String, dynamic> requisitoJson({
@@ -90,50 +98,24 @@ Future<void> montarPantalla(
 void main() {
   group('GestionRequisitosScreen', () {
     testWidgets(
-      'muestra el mensaje inicial sin realizar consultas',
+      'muestra estudiantes y el buscador en vivo',
       (tester) async {
         final client = FakeHttpClient((request) async {
           return respuesta(200, []);
         });
 
         await montarPantalla(tester, client);
-
-        expect(
-          find.text(
-            'Busca un estudiante para gestionar sus requisitos.',
-          ),
-          findsOneWidget,
-        );
-
-        expect(find.text('Buscar'), findsOneWidget);
-        expect(find.text('Registrar estudiante'), findsOneWidget);
-        expect(client.requests, isEmpty);
-      },
-    );
-
-    testWidgets(
-      'valida un código estudiantil vacío',
-      (tester) async {
-        final client = FakeHttpClient((request) async {
-          return respuesta(200, []);
-        });
-
-        await montarPantalla(tester, client);
-
-        await tester.tap(find.text('Buscar'));
         await tester.pumpAndSettle();
 
-        expect(
-          find.text('Ingresa el código estudiantil'),
-          findsOneWidget,
-        );
-
-        expect(client.requests, isEmpty);
+        expect(find.text('Buscar estudiante'), findsOneWidget);
+        expect(find.text('Juan Pérez'), findsWidgets);
+        expect(find.text('Registrar estudiante'), findsOneWidget);
+        expect(client.requests.single.url.path, '/estudiantes');
       },
     );
 
     testWidgets(
-      'valida un código estudiantil incorrecto',
+      'busca coincidencias al digitar sin presionar un botón',
       (tester) async {
         final client = FakeHttpClient((request) async {
           return respuesta(200, []);
@@ -143,20 +125,59 @@ void main() {
 
         await tester.enterText(
           find.byType(TextFormField),
-          '12@!',
+          '123',
         );
-
-        await tester.tap(find.text('Buscar'));
         await tester.pumpAndSettle();
 
+        expect(find.text('Juan Pérez'), findsWidgets);
         expect(
-          find.text(
-            'Solo letras y números (4 a 20 caracteres)',
+          client.requests.any(
+            (request) => request.url.queryParameters['buscar'] == '123',
           ),
-          findsOneWidget,
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'actualiza resultados al cambiar el texto buscado',
+      (tester) async {
+        final client = FakeHttpClient(
+          (request) async => respuesta(200, []),
+          searchHandler: (url) async {
+            final query = url.queryParameters['buscar'];
+            return respuesta(
+              200,
+              query == '5678'
+                  ? [
+                      {
+                        ...estudianteJson(),
+                        'codigo_estudiantil': '5678',
+                        'nombre': 'María López',
+                      },
+                    ]
+                  : [estudianteJson()],
+            );
+          },
         );
 
-        expect(client.requests, isEmpty);
+        await montarPantalla(tester, client);
+
+        await tester.enterText(
+          find.byType(TextFormField),
+          '1234',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Juan Pérez'), findsOneWidget);
+
+        await tester.enterText(
+          find.byType(TextFormField),
+          '5678',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('María López'), findsOneWidget);
+        expect(find.text('Juan Pérez'), findsNothing);
       },
     );
 
@@ -184,10 +205,11 @@ void main() {
           '1234',
         );
 
-        await tester.tap(find.text('Buscar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Juan Pérez').first);
         await tester.pumpAndSettle();
 
-        expect(find.text('Juan Pérez'), findsOneWidget);
+        expect(find.text('Juan Pérez'), findsWidgets);
         expect(
           find.text('Ingeniería de Sistemas · 1234'),
           findsOneWidget,
@@ -198,18 +220,27 @@ void main() {
         );
         expect(find.text('Pendiente'), findsWidgets);
 
-        expect(client.requests.length, 2);
+        expect(
+          client.requests.map((request) => request.url.path),
+          containsAll([
+            '/estudiantes',
+            '/estudiantes/1234',
+            '/requisitos/1234',
+          ]),
+        );
       },
     );
 
     testWidgets(
-      'muestra un error cuando falla la consulta',
+      'muestra un error cuando falla la búsqueda en vivo',
       (tester) async {
-        final client = FakeHttpClient((request) async {
-          return respuesta(500, {
-            'detail': 'Error interno',
-          });
-        });
+        final falloBusqueda = Completer<http.StreamedResponse>();
+        final client = FakeHttpClient(
+          (request) async => respuesta(200, []),
+          searchHandler: (url) => url.queryParameters.containsKey('buscar')
+              ? falloBusqueda.future
+              : Future.value(respuesta(200, [estudianteJson()])),
+        );
 
         await montarPantalla(tester, client);
 
@@ -218,7 +249,8 @@ void main() {
           '1234',
         );
 
-        await tester.tap(find.text('Buscar'));
+        await tester.pump();
+        falloBusqueda.complete(respuesta(500, {'detail': 'Error interno'}));
         await tester.pumpAndSettle();
 
         expect(
@@ -236,26 +268,20 @@ void main() {
       'permite reintentar una consulta fallida',
       (tester) async {
         var intentos = 0;
+        final primerFallo = Completer<http.StreamedResponse>();
 
-        final client = FakeHttpClient((request) async {
-          if (request.url.path == '/estudiantes/1234') {
-            intentos++;
-
-            if (intentos == 1) {
-              return respuesta(500, null);
+        final client = FakeHttpClient(
+          (request) async => respuesta(200, []),
+          searchHandler: (url) {
+            if (!url.queryParameters.containsKey('buscar')) {
+              return Future.value(respuesta(200, []));
             }
-
-            return respuesta(200, estudianteJson());
-          }
-
-          if (request.url.path == '/requisitos/1234') {
-            return respuesta(200, [
-              requisitoJson(),
-            ]);
-          }
-
-          return respuesta(404, null);
-        });
+            intentos++;
+            return intentos == 1
+                ? primerFallo.future
+                : Future.value(respuesta(200, [estudianteJson()]));
+          },
+        );
 
         await montarPantalla(tester, client);
 
@@ -264,7 +290,8 @@ void main() {
           '1234',
         );
 
-        await tester.tap(find.text('Buscar'));
+        await tester.pump();
+        primerFallo.complete(respuesta(500, null));
         await tester.pumpAndSettle();
 
         expect(find.text('Reintentar'), findsOneWidget);
@@ -273,10 +300,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Juan Pérez'), findsOneWidget);
-        expect(
-          find.text('Prácticas profesionales'),
-          findsOneWidget,
-        );
+        expect(intentos, 2);
       },
     );
 
@@ -302,10 +326,11 @@ void main() {
           '1234',
         );
 
-        await tester.tap(find.text('Buscar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Juan Pérez').first);
         await tester.pumpAndSettle();
 
-        expect(find.text('Juan Pérez'), findsOneWidget);
+        expect(find.text('Juan Pérez'), findsWidgets);
 
         expect(
           find.text(
@@ -356,7 +381,8 @@ void main() {
           '1234',
         );
 
-        await tester.tap(find.text('Buscar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Juan Pérez').first);
         await tester.pumpAndSettle();
 
         await tester.tap(
@@ -421,7 +447,8 @@ void main() {
           '1234',
         );
 
-        await tester.tap(find.text('Buscar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Juan Pérez').first);
         await tester.pumpAndSettle();
 
         await tester.tap(
@@ -443,17 +470,9 @@ void main() {
     );
 
     testWidgets(
-      'no consulta nuevamente si se busca el mismo código',
+      'envía la consulta desde el cambio del campo de búsqueda',
       (tester) async {
         final client = FakeHttpClient((request) async {
-          if (request.url.path == '/estudiantes/1234') {
-            return respuesta(200, estudianteJson());
-          }
-
-          if (request.url.path == '/requisitos/1234') {
-            return respuesta(200, []);
-          }
-
           return respuesta(404, null);
         });
 
@@ -464,44 +483,36 @@ void main() {
           '1234',
         );
 
-        await tester.tap(find.text('Buscar'));
         await tester.pumpAndSettle();
 
-        expect(client.requests.length, 2);
-
-        await tester.tap(find.text('Buscar'));
-        await tester.pumpAndSettle();
-
-        expect(client.requests.length, 2);
+        expect(
+          client.requests.any(
+            (request) => request.url.queryParameters['buscar'] == '1234',
+          ),
+          isTrue,
+        );
       },
     );
 
     testWidgets(
       'permite buscar otro estudiante',
       (tester) async {
-        final client = FakeHttpClient((request) async {
-          if (request.url.path == '/estudiantes/1234') {
-            return respuesta(200, estudianteJson());
-          }
-
-          if (request.url.path == '/requisitos/1234') {
-            return respuesta(200, []);
-          }
-
-          if (request.url.path == '/estudiantes/5678') {
-            return respuesta(200, {
-              ...estudianteJson(),
-              'codigo_estudiantil': '5678',
-              'nombre': 'María López',
-            });
-          }
-
-          if (request.url.path == '/requisitos/5678') {
-            return respuesta(200, []);
-          }
-
-          return respuesta(404, null);
-        });
+        final client = FakeHttpClient(
+          (request) async => respuesta(404, null),
+          searchHandler: (url) async {
+            final query = url.queryParameters['buscar'];
+            if (query == '5678') {
+              return respuesta(200, [
+                {
+                  ...estudianteJson(),
+                  'codigo_estudiantil': '5678',
+                  'nombre': 'María López',
+                },
+              ]);
+            }
+            return respuesta(200, [estudianteJson()]);
+          },
+        );
 
         await montarPantalla(tester, client);
 
@@ -510,7 +521,6 @@ void main() {
           '1234',
         );
 
-        await tester.tap(find.text('Buscar'));
         await tester.pumpAndSettle();
 
         expect(find.text('Juan Pérez'), findsOneWidget);
@@ -520,7 +530,6 @@ void main() {
           '5678',
         );
 
-        await tester.tap(find.text('Buscar'));
         await tester.pumpAndSettle();
 
         expect(find.text('María López'), findsOneWidget);

@@ -5,14 +5,26 @@ import 'package:frontend/core/validators.dart';
 import 'package:frontend/administracion/service/admin_service.dart';
 
 class StudentRegistrationDialog extends StatefulWidget {
-  const StudentRegistrationDialog({super.key, required this.service});
+  const StudentRegistrationDialog({
+    super.key,
+    required this.service,
+    this.allowRequirementCompletion = false,
+  });
 
   final AdminService service;
+  final bool allowRequirementCompletion;
 
-  static Future<bool?> show(BuildContext context, AdminService service) =>
+  static Future<bool?> show(
+    BuildContext context,
+    AdminService service, {
+    bool allowRequirementCompletion = false,
+  }) =>
       showDialog<bool>(
         context: context,
-        builder: (_) => StudentRegistrationDialog(service: service),
+        builder: (_) => StudentRegistrationDialog(
+          service: service,
+          allowRequirementCompletion: allowRequirementCompletion,
+        ),
       );
 
   @override
@@ -28,6 +40,9 @@ class _StudentRegistrationDialogState extends State<StudentRegistrationDialog> {
   final _semester = TextEditingController(text: '1');
   late Future<List<AdminProgram>> _programs;
   String? _program;
+  Future<List<AdminRequirement>> _requirements =
+      Future<List<AdminRequirement>>.value([]);
+  final Map<int, String> _requirementStates = {};
   String? _error;
   bool _saving = false;
 
@@ -35,6 +50,26 @@ class _StudentRegistrationDialogState extends State<StudentRegistrationDialog> {
   void initState() {
     super.initState();
     _programs = widget.service.programas();
+    _programs.then((programs) {
+      if (mounted && programs.isNotEmpty) _loadRequirements(programs.first.nombre);
+    });
+  }
+
+  void _loadRequirements(String programName) {
+    setState(() {
+      _requirementStates.clear();
+      _requirements = () async {
+        final programs = await _programs;
+        final program = programs.where((p) => p.nombre == programName).firstOrNull;
+        if (program == null) return <AdminRequirement>[];
+        final requirements =
+            await widget.service.requisitos(programaId: program.id);
+        for (final requirement in requirements) {
+          _requirementStates[requirement.id] = 'pendiente';
+        }
+        return requirements;
+      }();
+    });
   }
 
   @override
@@ -66,6 +101,7 @@ class _StudentRegistrationDialogState extends State<StudentRegistrationDialog> {
         'codigo_estudiantil': _code.text.trim(),
         'programa': program,
         'semestre': int.parse(_semester.text),
+        'estados_requisitos': _requirementStates,
       });
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (error) {
@@ -195,9 +231,12 @@ class _StudentRegistrationDialogState extends State<StudentRegistrationDialog> {
                           ),
                         ),
                     ],
-                    onChanged: _saving
+                    onChanged: _saving || !widget.allowRequirementCompletion
                         ? null
-                        : (value) => setState(() => _program = value),
+                        : (value) {
+                            _program = value;
+                            if (value != null) _loadRequirements(value);
+                          },
                   ),
 
                   // ESPACIO CORREGIDO ENTRE PROGRAMA Y SEMESTRE
@@ -219,6 +258,59 @@ class _StudentRegistrationDialogState extends State<StudentRegistrationDialog> {
                       return semester == null || semester < 1 || semester > 12
                           ? 'Ingresa un semestre entre 1 y 12.'
                           : null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Requisitos del programa',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  FutureBuilder<List<AdminRequirement>>(
+                    future: _requirements,
+                    builder: (context, requirementSnapshot) {
+                      if (!requirementSnapshot.hasData) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: LinearProgressIndicator(),
+                        );
+                      }
+                      final requirements = requirementSnapshot.data!;
+                      if (requirements.isEmpty) {
+                        return const Text(
+                          'Este programa no tiene requisitos registrados.',
+                          style: TextStyle(fontSize: 12),
+                        );
+                      }
+                      return Column(
+                        children: [
+                          for (final requirement in requirements)
+                            CheckboxListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                requirement.nombre,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              subtitle: Text(
+                                _requirementStates[requirement.id] == 'cumplido'
+                                    ? 'Cumplido'
+                                    : 'Pendiente',
+                                style: const TextStyle(fontSize: 10),
+                              ),
+                              value: _requirementStates[requirement.id] == 'cumplido',
+                              onChanged: _saving
+                                  ? null
+                                  : (value) => setState(() {
+                                        _requirementStates[requirement.id] =
+                                            value == true ? 'cumplido' : 'pendiente';
+                                      }),
+                            ),
+                        ],
+                      );
                     },
                   ),
                 ],

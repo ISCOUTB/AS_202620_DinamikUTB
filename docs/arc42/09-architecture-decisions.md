@@ -14,7 +14,7 @@ Esta sección funciona como índice de las decisiones arquitectónicas (ADR) de 
 | [ADR-0003](../adr/0003-seleccion-motor-de-base-de-datos.md) | Selección del motor de base de datos | *Aceptado* (2026-09-06) | Formaliza SQLite para local/CI vía SQLAlchemy. |
 | [ADR-0004](../adr/0004-comunicacion-sincrona-frontend-backend.md) | Comunicación síncrona entre frontend y backend | *Aceptado* (2026-09-20) | Formaliza HTTP request-response frente a colas asíncronas para garantizar Q-01. |
 | [ADR-0005](../adr/0005-plataforma-despliegue-backend.md) | Selección de plataforma de despliegue del backend | *Aceptado* (2026-09-26) | Despliegue inicial en Render Web Service. |
-| [ADR-0006](../adr/0006-plataforma-despliegue-frontend.md) | Selección de plataforma de despliegue del frontend | *Superseded* (2026-10-27) | Publicación estática reemplazada por contenedor web en el laboratorio. |
+| [ADR-0006](../adr/0006-plataforma-despliegue-frontend.md) | Selección de plataforma de despliegue del frontend | *Aceptado* (reafirmado 2026-11-29) | Publicación estática en GitHub Pages; reafirmado por ADR-0022. |
 | [ADR-0007](../adr/0007-persistencia-render-postgres.md) | Estrategia de persistencia en el ambiente desplegado | *Aceptado* (2026-09-27) | Render Postgres gratuito (reconociendo expiración de 30 días). |
 | [ADR-0008](../adr/0008-verificacion-de-artefactos-sugeridos-por-ia.md) | Verificación de artefactos de terceros sugeridos por IA | *Aceptado* (2026-10-01) | Política de comprobación externa obligatoria tras incidente de SHA. |
 | [ADR-0009](../adr/0009-no-incorporacion-componente-generativo.md) | No incorporación de componente generativo en producción | *Aceptado* (2026-10-01) | Rechazo de LLMs en runtime para preservar costo $0 y determinismo de Q-01. |
@@ -25,6 +25,12 @@ Esta sección funciona como índice de las decisiones arquitectónicas (ADR) de 
 | [ADR-0014](../adr/0014-extension-historial-datos-estudiante.md) | Extensión del historial a datos académicos del estudiante | *Aceptado* (2026-10-30) | Complementa al ADR-0011: audita nombre, programa y semestre en `estudiantes_historial`. |
 | [ADR-0015](../adr/0015-progreso-curricular-por-estudiante.md) | Progreso curricular por estudiante y guía de requisitos en el catálogo | *Aceptado* (2026-11-20) | `cursos_estudiante` en `curriculo/`, guía en el catálogo, migración de columnas nullable. |
 | [ADR-0016](../adr/0016-modulo-ayuda-y-aislamiento-por-programa.md) | Módulo ayuda y aislamiento por programa | *Aceptado* (2026-11-20) | Directorio de coordinación enlazado por correo; radicado derivado del id. |
+| [ADR-0017](../adr/0017-alcance-coordinador-por-programa.md) | Alcance de coordinador por programa | *Aceptado* (2026-11-29) | Completa el aislamiento backend para coordinadores. |
+| [ADR-0018](../adr/0018-mecanismo-alertas-tempranas.md) | Mecanismo determinista de alertas tempranas | *Aceptado* (2026-11-29) | Cálculo en consulta con categorías críticas. |
+| [ADR-0019](../adr/0019-consulta-historial-cambios.md) | Consulta de historial de cambios | *Aceptado* (2026-11-29) | Endpoints paginados por entidad académica. |
+| [ADR-0020](../adr/0020-respaldo-postgresql.md) | Estrategia de respaldo de PostgreSQL | *Aceptado* (2026-11-29) | Sidecar `pg_dump` con rotación de siete copias. |
+| [ADR-0021](../adr/0021-restauracion-propiedad-datos.md) | Restauración de límites de propiedad de datos | *Aceptado* (2026-11-29) | Reconoce deuda de escrituras cruzadas y conserva transacciones únicas. |
+| [ADR-0022](../adr/0022-reafirmacion-github-pages.md) | Reafirmación de GitHub Pages | *Aceptado* (2026-11-29) | Reafirma ADR-0006 sin reemplazar su contenido. |
 
 ---
 

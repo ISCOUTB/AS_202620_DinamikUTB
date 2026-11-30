@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import 'package:frontend/administracion/admin_panel_screen.dart';
 import 'package:frontend/administracion/service/admin_service.dart';
+import 'package:frontend/ayuda/ayuda_service.dart';
+import 'package:frontend/ayuda/ayuda_screen.dart';
 import 'package:frontend/curriculo/malla_screen.dart';
 import 'package:frontend/curriculo/malla_service.dart';
 import 'package:frontend/estudiantes/dashboard_screen.dart';
@@ -138,6 +140,15 @@ class _AuthGateState extends State<AuthGate> {
           ),
         ),
         ShellDestination(
+          label: 'Ayuda',
+          icon: Icons.support_agent_outlined,
+          selectedIcon: Icons.support_agent,
+          builder: (_) => AyudaScreen(
+            service: context.read<AyudaService>(),
+            esGestion: true,
+          ),
+        ),
+        ShellDestination(
           label: 'Perfil',
           icon: Icons.person_outline,
           selectedIcon: Icons.person,
@@ -209,6 +220,15 @@ class _AuthGateState extends State<AuthGate> {
                   service: requisitos,
                   estudianteId: codigo,
                 ),
+      ),
+      ShellDestination(
+        label: 'Ayuda',
+        icon: Icons.support_agent_outlined,
+        selectedIcon: Icons.support_agent,
+        builder: (_) => AyudaScreen(
+          service: context.read<AyudaService>(),
+          esGestion: false,
+        ),
       ),
 
       perfil,

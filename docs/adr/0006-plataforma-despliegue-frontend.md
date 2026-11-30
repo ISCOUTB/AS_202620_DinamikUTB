@@ -1,21 +1,17 @@
 ---
 id: ADR-0006
 title: Selección de plataforma de despliegue del frontend
-status: Superseded
+status: Aceptado
 date: 2026-09-26
 deciders: Equipo de arquitectura DinamikUTB
 ---
 
 # ADR-0006: Selección de plataforma de despliegue del frontend
 
-> **Vigencia:** esta decisión histórica de publicar el frontend en GitHub Pages
-> fue reemplazada el 2026-10-27. El frontend ahora se construye desde el código
-> alojado en GitHub y se despliega junto con la API en el laboratorio mediante
-> Dokploy y `deploy/compose.lab.yaml`. Consulta
-> [frontend/README.md](../../frontend/README.md) para los dominios y pasos
-> actuales. GitHub sigue siendo el repositorio del código fuente.
+> **Vigencia:** esta decisión se reafirmó el 2026-11-29 mediante [ADR-0022](0022-reafirmacion-github-pages.md).
+> El frontend continúa publicado en GitHub Pages. GitHub sigue siendo también el repositorio del código fuente.
 
-![Status: Superseded](https://img.shields.io/badge/Status-Superseded-lightgrey?style=flat-square)
+![Status: Aceptado](https://img.shields.io/badge/Status-Aceptado-success?style=flat-square)
 ![Date: 2026--09--26](https://img.shields.io/badge/Date-2026--09--26-blue?style=flat-square)
 ![Scope: Deployment](https://img.shields.io/badge/Scope-Deployment-orange?style=flat-square)
 

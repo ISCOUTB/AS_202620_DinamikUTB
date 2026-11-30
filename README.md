@@ -289,7 +289,7 @@ El entorno principal de la aplicación se encuentra desplegado en el servidor de
 | Health check | https://api-dinamikutb.iscoutb.dev/health | 200 {"status":"ok"} |
 | Métricas (Q-05) | https://api-dinamikutb.iscoutb.dev/metrics | Protegida o deshabilitada por `METRICS_TOKEN` en producción |
 | Base de datos | PostgreSQL 16 (Dokploy) | Persistencia en volumen pgdata |
-| Análisis estático | SonarCloud | Último run rojo; pendiente corregir el Quality Gate |
+| Análisis estático | SonarCloud | Pendiente de adjuntar run posterior al último commit; las condiciones se deben leer en el dashboard I-7 |
 
 Comprobación externa verificada (red móvil fuera de la universidad):
 

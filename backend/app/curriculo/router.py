@@ -72,7 +72,7 @@ def crear_malla(payload: MallaCreateIn, _admin: AdminUser, db: DbSession):
     responses=_PROTEGIDAS,
 )
 def consultar_progreso(codigo_estudiantil: CodigoEstudiantilPath, usuario: CurrentUser, db: DbSession):
-    verificar_acceso_estudiante(usuario, codigo_estudiantil)
+    verificar_acceso_estudiante(db, usuario, codigo_estudiantil)
     try:
         return progreso.calcular_progreso(db, codigo_estudiantil)
     except LookupError as exc:
@@ -96,6 +96,7 @@ def actualizar_progreso_curso(
     gestor: GestorUser,
     db: DbSession,
 ):
+    verificar_acceso_estudiante(db, gestor, codigo_estudiantil)
     try:
         return progreso.actualizar_progreso(
             db,
@@ -116,3 +117,32 @@ def actualizar_progreso_curso(
             status_code=409,
             detail=f"Faltan prerrequisitos por aprobar: {', '.join(exc.faltantes)}",
         ) from exc
+
+
+@router.get(
+    "/progreso/{codigo_estudiantil}/historial",
+    responses=_PROTEGIDAS,
+)
+def consultar_historial_malla(
+    codigo_estudiantil: CodigoEstudiantilPath,
+    usuario: GestorUser,
+    db: DbSession,
+    limite: Annotated[int, Query(ge=1, le=100)] = 50,
+    desplazamiento: Annotated[int, Query(ge=0)] = 0,
+):
+    verificar_acceso_estudiante(db, usuario, codigo_estudiantil)
+    filas = progreso.obtener_historial(db, codigo_estudiantil)
+    if not filas:
+        estudiante = service.obtener_estudiante(db, codigo_estudiantil)
+        if estudiante is None:
+            raise HTTPException(status_code=404, detail="Estudiante no encontrado")
+    return [
+        {
+            "campo": fila.campo,
+            "valor_anterior": fila.valor_anterior,
+            "valor_nuevo": fila.valor_nuevo,
+            "actor_id": fila.actor_id,
+            "creado_en": fila.creado_en,
+        }
+        for fila in filas[desplazamiento:desplazamiento + limite]
+    ]

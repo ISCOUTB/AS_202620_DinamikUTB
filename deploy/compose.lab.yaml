@@ -20,6 +20,7 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       PASSWORD_RESET_URL: ${PASSWORD_RESET_URL:-}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
     expose:
       - "8000"
     depends_on:
@@ -60,6 +61,36 @@ services:
           cpus: "0.50"
           memory: 160M
 
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGDATABASE: ${POSTGRES_DB}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        mkdir -p /backup
+        while true; do
+          archivo="/backup/pgdata-$$(date +%Y%m%d-%H%M%S).dump.gz"
+          pg_dump -Fc | gzip > "$$archivo"
+          ls -1t /backup/pgdata-*.dump.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
+          sleep 86400
+        done
+    volumes:
+      - pgbackup:/backup
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 32M
+
   # Broker de mensajes (semana 12). Elige UNO. Kafka no está permitido en el laboratorio.
   # broker:
   #   image: rabbitmq:4-alpine
@@ -94,5 +125,6 @@ services:
 
 volumes:
   pgdata:
+  pgbackup:
   # rabbitmq:
   # nats:

@@ -45,14 +45,13 @@ def test_estudiante_no_puede_ver_los_requisitos_de_otro():
     assert client.get("/estudiantes/T000999999", headers=headers).status_code == 403
 
 
-def test_coordinador_puede_ver_los_requisitos_de_cualquier_estudiante():
+def test_coordinador_no_puede_ver_requisitos_de_otro_programa():
     headers = autenticar("coordinador")
     _requisito("T000999999")
 
     response = client.get("/requisitos/T000999999", headers=headers)
 
-    assert response.status_code == 200
-    assert len(response.json()) == 1
+    assert response.status_code == 404
 
 
 def test_estudiante_no_puede_modificar_estados():

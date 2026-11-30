@@ -9,6 +9,42 @@ from app.requisitos.models import Requisito, RequisitoHistorial, RequisitoProgra
 
 logger = logging.getLogger("dinamikutb")
 
+CATEGORIAS_CRITICAS = {"Idiomas", "Evaluacion", "Proyeccion", "Academico"}
+ANTELACION = 2
+
+
+def obtener_alertas(db: Session, estudiante_id: str) -> list[dict]:
+    from app.estudiantes.models import Estudiante
+    estudiante = db.query(Estudiante).filter(Estudiante.codigo_estudiantil == estudiante_id).first()
+    if estudiante is None or estudiante.semestre is None:
+        return []
+    elegibilidad = {e["requisito_id"]: e for e in calcular_elegibilidad(db, estudiante_id)}
+    filas = (
+        db.query(Requisito, RequisitoPrograma)
+        .outerjoin(RequisitoPrograma, RequisitoPrograma.id == Requisito.catalogo_id)
+        .filter(Requisito.estudiante_id == estudiante_id, Requisito.estado != "cumplido")
+        .order_by(Requisito.id)
+        .all()
+    )
+    alertas = []
+    for requisito, catalogo in filas:
+        if catalogo is None or catalogo.categoria not in CATEGORIAS_CRITICAS:
+            continue
+        recomendado = catalogo.semestre_recomendado
+        if estudiante.semestre < recomendado - ANTELACION:
+            continue
+        eleg = elegibilidad.get(requisito.id)
+        alertas.append({
+            "requisito_id": requisito.id,
+            "nombre": requisito.nombre,
+            "categoria": catalogo.categoria,
+            "semestre_recomendado": recomendado,
+            "urgencia": "urgente" if estudiante.semestre >= recomendado else "proxima",
+            "creditos_faltantes": eleg["creditos_faltantes"] if eleg else None,
+            "habilitado": eleg["habilitado"] if eleg else None,
+        })
+    return alertas
+
 
 def obtener_requisitos_por_estudiante(db: Session, estudiante_id: str):
     return (

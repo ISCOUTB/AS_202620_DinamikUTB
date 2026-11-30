@@ -63,8 +63,13 @@ GestorUser = Annotated[Usuario, Depends(require_roles(*ROLES_GESTION))]
 AdminUser = Annotated[Usuario, Depends(require_roles(Rol.ADMINISTRADOR))]
 
 
-def verificar_acceso_estudiante(usuario: Usuario, codigo_estudiantil: str) -> None:
-    if usuario.rol in ROLES_GESTION:
+def verificar_acceso_estudiante(db, usuario: Usuario, codigo_estudiantil: str) -> None:
+    if usuario.rol == Rol.ADMINISTRADOR:
         return
+    if usuario.rol == Rol.COORDINADOR:
+        from app.ayuda.service import puede_gestionar_estudiante
+        if puede_gestionar_estudiante(db, usuario, codigo_estudiantil):
+            return
+        raise HTTPException(status_code=404, detail="Estudiante no encontrado")
     if usuario.codigo_estudiantil != codigo_estudiantil:
         raise HTTPException(status_code=403, detail="No tienes permisos para consultar esta información")

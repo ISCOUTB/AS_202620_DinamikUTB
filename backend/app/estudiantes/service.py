@@ -86,3 +86,14 @@ def actualizar_programa_masivo(
             )
         )
     return len(estudiantes)
+
+
+def obtener_historial(db: Session, codigo_estudiantil: str):
+    if db.query(Estudiante).filter(Estudiante.codigo_estudiantil == codigo_estudiantil).first() is None:
+        return None
+    return (
+        db.query(EstudianteHistorial)
+        .filter(EstudianteHistorial.estudiante_id == codigo_estudiantil)
+        .order_by(EstudianteHistorial.id)
+        .all()
+    )

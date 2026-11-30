@@ -83,5 +83,15 @@ void main() {
     expect(find.text('Estudiante reciente'), findsOneWidget);
     expect(find.textContaining('T00012345'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mallas curriculares'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('El servicio de mallas no está disponible.'),
+      findsOneWidget,
+    );
   });
 }

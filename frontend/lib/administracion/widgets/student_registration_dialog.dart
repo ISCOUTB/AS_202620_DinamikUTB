@@ -18,14 +18,13 @@ class StudentRegistrationDialog extends StatefulWidget {
     BuildContext context,
     AdminService service, {
     bool allowRequirementCompletion = false,
-  }) =>
-      showDialog<bool>(
-        context: context,
-        builder: (_) => StudentRegistrationDialog(
-          service: service,
-          allowRequirementCompletion: allowRequirementCompletion,
-        ),
-      );
+  }) => showDialog<bool>(
+    context: context,
+    builder: (_) => StudentRegistrationDialog(
+      service: service,
+      allowRequirementCompletion: allowRequirementCompletion,
+    ),
+  );
 
   @override
   State<StudentRegistrationDialog> createState() =>
@@ -51,7 +50,9 @@ class _StudentRegistrationDialogState extends State<StudentRegistrationDialog> {
     super.initState();
     _programs = widget.service.programas();
     _programs.then((programs) {
-      if (mounted && programs.isNotEmpty) _loadRequirements(programs.first.nombre);
+      if (mounted && programs.isNotEmpty) {
+        _loadRequirements(programs.first.nombre);
+      }
     });
   }
 
@@ -60,10 +61,13 @@ class _StudentRegistrationDialogState extends State<StudentRegistrationDialog> {
       _requirementStates.clear();
       _requirements = () async {
         final programs = await _programs;
-        final program = programs.where((p) => p.nombre == programName).firstOrNull;
+        final program = programs
+            .where((p) => p.nombre == programName)
+            .firstOrNull;
         if (program == null) return <AdminRequirement>[];
-        final requirements =
-            await widget.service.requisitos(programaId: program.id);
+        final requirements = await widget.service.requisitos(
+          programaId: program.id,
+        );
         for (final requirement in requirements) {
           _requirementStates[requirement.id] = 'pendiente';
         }
@@ -101,7 +105,10 @@ class _StudentRegistrationDialogState extends State<StudentRegistrationDialog> {
         'codigo_estudiantil': _code.text.trim(),
         'programa': program,
         'semestre': int.parse(_semester.text),
-        'estados_requisitos': _requirementStates,
+        'estados_requisitos': {
+          for (final entry in _requirementStates.entries)
+            '${entry.key}': entry.value,
+        },
       });
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (error) {
@@ -265,7 +272,10 @@ class _StudentRegistrationDialogState extends State<StudentRegistrationDialog> {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       'Requisitos del programa',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -301,13 +311,17 @@ class _StudentRegistrationDialogState extends State<StudentRegistrationDialog> {
                                     : 'Pendiente',
                                 style: const TextStyle(fontSize: 10),
                               ),
-                              value: _requirementStates[requirement.id] == 'cumplido',
+                              value:
+                                  _requirementStates[requirement.id] ==
+                                  'cumplido',
                               onChanged: _saving
                                   ? null
                                   : (value) => setState(() {
-                                        _requirementStates[requirement.id] =
-                                            value == true ? 'cumplido' : 'pendiente';
-                                      }),
+                                      _requirementStates[requirement.id] =
+                                          value == true
+                                          ? 'cumplido'
+                                          : 'pendiente';
+                                    }),
                             ),
                         ],
                       );

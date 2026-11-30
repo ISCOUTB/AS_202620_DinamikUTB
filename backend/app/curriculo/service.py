@@ -130,55 +130,61 @@ def crear_malla(
     creditos_totales: int,
     cursos: list[dict],
 ) -> dict:
-            programa = (
-                db.query(Programa)
-                .filter(Programa.id == programa_id, Programa.activo.is_(True))
-                .first()
-            )
-            if programa is None:
-                raise LookupError("No se encontró un programa académico activo.")
+    programa = (
+        db.query(Programa)
+        .filter(Programa.id == programa_id, Programa.activo.is_(True))
+        .first()
+    )
+    if programa is None:
+        raise LookupError("No se encontró un programa académico activo.")
 
-            existente = db.query(PlanEstudio).filter(PlanEstudio.programa_id == programa_id).first()
-            if existente is not None:
-                raise ValueError("El programa ya tiene una malla curricular relacionada.")
+    existente = (
+        db.query(PlanEstudio)
+        .filter(PlanEstudio.programa_id == programa_id)
+        .first()
+    )
+    if existente is not None:
+        raise ValueError("El programa ya tiene una malla curricular relacionada.")
 
-            plan = PlanEstudio(
-                programa_id=programa_id,
-                codigo=codigo.strip(),
-                creditos_totales=creditos_totales,
-                activo=True,
-            )
-            db.add(plan)
-            db.flush()
+    plan = PlanEstudio(
+        programa_id=programa_id,
+        codigo=codigo.strip(),
+        creditos_totales=creditos_totales,
+        activo=True,
+    )
+    db.add(plan)
+    db.flush()
 
-            creados: dict[str, Curso] = {}
-            for item in cursos:
-                codigo_curso = item["codigo"].strip().upper()
-                if codigo_curso in creados:
-                    raise ValueError(f"Código de curso repetido: {codigo_curso}")
-                curso = Curso(
-                    plan_id=plan.id,
-                    codigo=codigo_curso,
-                    nombre=item["nombre"].strip(),
-                    nivel=item["nivel"],
-                    creditos=item["creditos"],
-                    activo=True,
+    creados: dict[str, Curso] = {}
+    for item in cursos:
+        codigo_curso = item["codigo"].strip().upper()
+        if codigo_curso in creados:
+            raise ValueError(f"Código de curso repetido: {codigo_curso}")
+        curso = Curso(
+            plan_id=plan.id,
+            codigo=codigo_curso,
+            nombre=item["nombre"].strip(),
+            nivel=item["nivel"],
+            creditos=item["creditos"],
+            activo=True,
+        )
+        db.add(curso)
+        db.flush()
+        creados[codigo_curso] = curso
+
+    for item in cursos:
+        curso = creados[item["codigo"].strip().upper()]
+        for codigo_prerrequisito in item["prerequisitos"]:
+            codigo_prerrequisito = codigo_prerrequisito.strip().upper()
+            prerrequisito = creados.get(codigo_prerrequisito)
+            if prerrequisito is None:
+                raise LookupError(
+                    f"Prerrequisito no encontrado en la malla: {codigo_prerrequisito}"
                 )
-                db.add(curso)
-                db.flush()
-                creados[codigo_curso] = curso
+            if prerrequisito.id == curso.id:
+                raise ValueError("Un curso no puede ser prerrequisito de sí mismo.")
+            curso.prerequisitos.append(prerrequisito)
 
-            for item in cursos:
-                curso = creados[item["codigo"].strip().upper()]
-                for codigo_prerrequisito in item["prerequisitos"]:
-                    codigo_prerrequisito = codigo_prerrequisito.strip().upper()
-                    prerrequisito = creados.get(codigo_prerrequisito)
-                    if prerrequisito is None:
-                        raise LookupError(f"Prerrequisito no encontrado en la malla: {codigo_prerrequisito}")
-                    if prerrequisito.id == curso.id:
-                        raise ValueError("Un curso no puede ser prerrequisito de sí mismo.")
-                    curso.prerequisitos.append(prerrequisito)
-
-            db.commit()
-            db.refresh(plan)
-            return obtener_malla(db, programa.nombre)
+    db.commit()
+    db.refresh(plan)
+    return obtener_malla(db, programa.nombre)

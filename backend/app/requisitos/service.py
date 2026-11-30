@@ -9,6 +9,42 @@ from app.requisitos.models import Requisito, RequisitoHistorial, RequisitoProgra
 
 logger = logging.getLogger("dinamikutb")
 
+CATEGORIAS_CRITICAS = {"Idiomas", "Evaluacion", "Proyeccion", "Academico"}
+ANTELACION = 2
+
+
+def obtener_alertas(db: Session, estudiante_id: str) -> list[dict]:
+    from app.estudiantes.models import Estudiante
+    estudiante = db.query(Estudiante).filter(Estudiante.codigo_estudiantil == estudiante_id).first()
+    if estudiante is None or estudiante.semestre is None:
+        return []
+    elegibilidad = {e["requisito_id"]: e for e in calcular_elegibilidad(db, estudiante_id)}
+    filas = (
+        db.query(Requisito, RequisitoPrograma)
+        .outerjoin(RequisitoPrograma, RequisitoPrograma.id == Requisito.catalogo_id)
+        .filter(Requisito.estudiante_id == estudiante_id, Requisito.estado != "cumplido")
+        .order_by(Requisito.id)
+        .all()
+    )
+    alertas = []
+    for requisito, catalogo in filas:
+        if catalogo is None or catalogo.categoria not in CATEGORIAS_CRITICAS:
+            continue
+        recomendado = catalogo.semestre_recomendado
+        if estudiante.semestre < recomendado - ANTELACION:
+            continue
+        eleg = elegibilidad.get(requisito.id)
+        alertas.append({
+            "requisito_id": requisito.id,
+            "nombre": requisito.nombre,
+            "categoria": catalogo.categoria,
+            "semestre_recomendado": recomendado,
+            "urgencia": "urgente" if estudiante.semestre >= recomendado else "proxima",
+            "creditos_faltantes": eleg["creditos_faltantes"] if eleg else None,
+            "habilitado": eleg["habilitado"] if eleg else None,
+        })
+    return alertas
+
 
 def obtener_requisitos_por_estudiante(db: Session, estudiante_id: str):
     return (
@@ -81,6 +117,27 @@ def calcular_resumen(db: Session, estudiante_id: str) -> dict:
     }
 
 
+def _ruta_item(requisito: Requisito, catalogo: RequisitoPrograma | None, elegibilidad: dict | None) -> dict:
+    return {
+        "id": requisito.id,
+        "nombre": requisito.nombre,
+        "estado": requisito.estado,
+        "codigo_interno": catalogo.codigo_interno if catalogo else None,
+        "categoria": catalogo.categoria if catalogo else None,
+        "fecha_cumplimiento": requisito.fecha_cumplimiento,
+        "periodo": requisito.periodo,
+        "evidencia": requisito.evidencia,
+        "porcentaje_creditos_requerido": elegibilidad["porcentaje_requerido"] if elegibilidad else None,
+        "creditos_requeridos": elegibilidad["creditos_requeridos"] if elegibilidad else None,
+        "creditos_faltantes": elegibilidad["creditos_faltantes"] if elegibilidad else None,
+        "habilitado": elegibilidad["habilitado"] if elegibilidad else None,
+        "portal_oficial": catalogo.portal_oficial if catalogo else None,
+        "tiempo_estimado": catalogo.tiempo_estimado if catalogo else None,
+        "guia_resumen": catalogo.guia_resumen if catalogo else None,
+        "pasos_guia": (catalogo.pasos_guia or []) if catalogo else [],
+    }
+
+
 def obtener_ruta(db: Session, estudiante_id: str) -> list[dict]:
     """Requisitos del estudiante con su guía de cumplimiento y elegibilidad."""
     elegibilidad = {e["requisito_id"]: e for e in calcular_elegibilidad(db, estudiante_id)}
@@ -93,26 +150,8 @@ def obtener_ruta(db: Session, estudiante_id: str) -> list[dict]:
     )
     ruta = []
     for requisito, catalogo in filas:
-        e = elegibilidad.get(requisito.id)
         ruta.append(
-            {
-                "id": requisito.id,
-                "nombre": requisito.nombre,
-                "estado": requisito.estado,
-                "codigo_interno": catalogo.codigo_interno if catalogo else None,
-                "categoria": catalogo.categoria if catalogo else None,
-                "fecha_cumplimiento": requisito.fecha_cumplimiento,
-                "periodo": requisito.periodo,
-                "evidencia": requisito.evidencia,
-                "porcentaje_creditos_requerido": e["porcentaje_requerido"] if e else None,
-                "creditos_requeridos": e["creditos_requeridos"] if e else None,
-                "creditos_faltantes": e["creditos_faltantes"] if e else None,
-                "habilitado": e["habilitado"] if e else None,
-                "portal_oficial": catalogo.portal_oficial if catalogo else None,
-                "tiempo_estimado": catalogo.tiempo_estimado if catalogo else None,
-                "guia_resumen": catalogo.guia_resumen if catalogo else None,
-                "pasos_guia": (catalogo.pasos_guia or []) if catalogo else [],
-            }
+            _ruta_item(requisito, catalogo, elegibilidad.get(requisito.id))
         )
     return ruta
 

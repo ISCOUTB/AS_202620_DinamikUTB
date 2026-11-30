@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, status
+from fastapi import APIRouter, HTTPException, Path, Query, status
 
 from app.core.database import DbSession
 from app.core.validation import ID_ENTERO_MAX, CodigoEstudiantilPath
@@ -17,6 +17,7 @@ from app.requisitos.schemas import (
     RequisitoOut,
     RequisitoRutaOut,
     ResumenRequisitosOut,
+    AlertaOut,
 )
 from app.usuarios.dependencies import AdminUser, CurrentUser, GestorUser, verificar_acceso_estudiante
 
@@ -60,7 +61,11 @@ def listar_catalogo(_usuario: CurrentUser, db: DbSession, programa_id: int | Non
     return [_catalogo_dict(item, programas.get(item.programa_id, "")) for item in q.all()]
 
 
-@router.post("/catalogo", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/catalogo",
+    status_code=status.HTTP_201_CREATED,
+    responses={404: {"description": "Programa no encontrado"}},
+)
 def crear_requisito_catalogo(payload: RequisitoCatalogoIn, _admin: AdminUser, db: DbSession):
     prog = db.get(Programa, payload.programa_id)
     if not prog:
@@ -140,7 +145,7 @@ def actualizar_requisito_catalogo(
     responses=_RESPUESTAS_PROTEGIDAS,
 )
 def consultar_requisitos(estudiante_id: CodigoEstudiantilPath, usuario: CurrentUser, db: DbSession):
-    verificar_acceso_estudiante(usuario, estudiante_id)
+    verificar_acceso_estudiante(db, usuario, estudiante_id)
     return service.obtener_requisitos_por_estudiante(db, estudiante_id)
 
 
@@ -150,7 +155,7 @@ def consultar_requisitos(estudiante_id: CodigoEstudiantilPath, usuario: CurrentU
     responses=_RESPUESTAS_PROTEGIDAS,
 )
 def consultar_resumen(estudiante_id: CodigoEstudiantilPath, usuario: CurrentUser, db: DbSession):
-    verificar_acceso_estudiante(usuario, estudiante_id)
+    verificar_acceso_estudiante(db, usuario, estudiante_id)
     return service.calcular_resumen(db, estudiante_id)
 
 
@@ -160,8 +165,50 @@ def consultar_resumen(estudiante_id: CodigoEstudiantilPath, usuario: CurrentUser
     responses=_RESPUESTAS_PROTEGIDAS,
 )
 def consultar_ruta(estudiante_id: CodigoEstudiantilPath, usuario: CurrentUser, db: DbSession):
-    verificar_acceso_estudiante(usuario, estudiante_id)
+    verificar_acceso_estudiante(db, usuario, estudiante_id)
     return service.obtener_ruta(db, estudiante_id)
+
+
+@router.get(
+    "/{estudiante_id}/alertas",
+    response_model=list[AlertaOut],
+    responses=_RESPUESTAS_PROTEGIDAS,
+)
+def consultar_alertas(estudiante_id: CodigoEstudiantilPath, usuario: CurrentUser, db: DbSession):
+    verificar_acceso_estudiante(db, usuario, estudiante_id)
+    if db.query(Estudiante).filter(Estudiante.codigo_estudiantil == estudiante_id).first() is None:
+        raise HTTPException(status_code=404, detail="Estudiante no encontrado")
+    return service.obtener_alertas(db, estudiante_id)
+
+
+@router.get(
+    "/{requisito_id}/historial",
+    responses={**_RESPUESTAS_PROTEGIDAS, 404: {"description": "Requisito no encontrado"}},
+)
+def consultar_historial_requisito(
+    requisito_id: RequisitoIdPath,
+    usuario: GestorUser,
+    db: DbSession,
+    limite: Annotated[int, Query(ge=1, le=100)] = 50,
+    desplazamiento: Annotated[int, Query(ge=0)] = 0,
+):
+    requisito = db.get(Requisito, requisito_id)
+    if requisito is None:
+        raise HTTPException(status_code=404, detail=REQUISITO_NO_ENCONTRADO)
+    verificar_acceso_estudiante(db, usuario, requisito.estudiante_id)
+    filas = service.obtener_historial(db, requisito_id)
+    if filas is None:
+        raise HTTPException(status_code=404, detail=REQUISITO_NO_ENCONTRADO)
+    return [
+        {
+            "campo": fila.campo,
+            "valor_anterior": fila.valor_anterior,
+            "valor_nuevo": fila.valor_nuevo,
+            "actor_id": fila.actor_id,
+            "creado_en": fila.creado_en,
+        }
+        for fila in filas[desplazamiento:desplazamiento + limite]
+    ]
 
 
 @router.put(
@@ -175,6 +222,10 @@ def actualizar_estado(
     usuario: GestorUser,
     db: DbSession,
 ):
+    requisito_existente = db.get(Requisito, requisito_id)
+    if requisito_existente is None:
+        raise HTTPException(status_code=404, detail=REQUISITO_NO_ENCONTRADO)
+    verificar_acceso_estudiante(db, usuario, requisito_existente.estudiante_id)
     requisito = service.actualizar_estado_requisito(db, requisito_id, payload.estado, actor_id=usuario.id)
     if requisito is None:
         raise HTTPException(status_code=404, detail=REQUISITO_NO_ENCONTRADO)
@@ -196,6 +247,10 @@ def actualizar_detalle(
     usuario: GestorUser,
     db: DbSession,
 ):
+    requisito_existente = db.get(Requisito, requisito_id)
+    if requisito_existente is None:
+        raise HTTPException(status_code=404, detail=REQUISITO_NO_ENCONTRADO)
+    verificar_acceso_estudiante(db, usuario, requisito_existente.estudiante_id)
     try:
         requisito = service.actualizar_detalle_requisito(
             db,

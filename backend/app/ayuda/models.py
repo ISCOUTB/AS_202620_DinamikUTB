@@ -16,7 +16,7 @@ class CoordinadorPrograma(Base):
     programa = Column(String(120), nullable=False, index=True)
     nombre = Column(String(120), nullable=False)
     cargo = Column(String(120), nullable=False)
-    correo = Column(String(254), unique=True, nullable=False, index=True)
+    correo = Column(String(254), nullable=False, index=True)
     oficina = Column(String(160), nullable=False, default="")
     campus = Column(String(80), nullable=False, default="")
     horario = Column(String(160), nullable=False, default="")

@@ -130,8 +130,10 @@ def test_aislamiento_por_programa_con_15_solicitudes(escenario):
     ind = client.get("/ayuda/solicitudes", headers=_coord(COORD_IND)).json()
     admin = client.get("/ayuda/solicitudes?limite=100", headers=_h("administrador")).json()
 
-    assert len(sis) == 8 and {s["programa"] for s in sis} == {SISTEMAS}
-    assert len(ind) == 7 and {s["programa"] for s in ind} == {INDUSTRIAL}
+    assert len(sis) == 8
+    assert {s["programa"] for s in sis} == {SISTEMAS}
+    assert len(ind) == 7
+    assert {s["programa"] for s in ind} == {INDUSTRIAL}
     assert len(admin) == 15
 
 
@@ -169,7 +171,8 @@ def test_el_coordinador_atiende_y_el_estudiante_ve_la_respuesta(escenario):
         headers=coord,
     )
 
-    assert revision.status_code == 200 and revision.json()["estado"] == "en_revision"
+    assert revision.status_code == 200
+    assert revision.json()["estado"] == "en_revision"
     assert resuelta.json()["estado"] == "resuelta"
     assert repetida.json()["actualizado_en"] == resuelta.json()["actualizado_en"]
     vista = client.get("/ayuda/solicitudes?estado=resuelta", headers=_alumno()).json()
@@ -198,7 +201,8 @@ def test_directorio_del_coordinador(escenario):
     admin_sin = client.get("/ayuda/coordinador", headers=_h("administrador"))
     admin_con = client.get(f"/ayuda/coordinador?programa={INDUSTRIAL}", headers=_h("administrador"))
 
-    assert est.status_code == 200 and est.json()["campus"] == "Ternera"
+    assert est.status_code == 200
+    assert est.json()["campus"] == "Ternera"
     assert coord.json()["programa"] == INDUSTRIAL
     assert admin_sin.status_code == 422
     assert admin_con.json()["campus"] == "Casa Lemaitre"

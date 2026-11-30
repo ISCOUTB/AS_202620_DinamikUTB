@@ -10,6 +10,7 @@ import 'core/storage/token_storage.dart';
 import 'core/theme/app_theme.dart';
 
 import 'administracion/service/admin_service.dart';
+import 'ayuda/ayuda_service.dart';
 import 'curriculo/malla_service.dart';
 import 'estudiantes/estudiantes_service.dart';
 import 'estudiantes/progreso_service.dart';
@@ -30,6 +31,7 @@ class AppDependencias {
     this.requisitos,
     this.progreso,
     this.malla,
+    this.ayuda,
   );
 
   factory AppDependencias.crear({
@@ -56,6 +58,7 @@ class AppDependencias {
       RequisitosService(api),
       ProgresoService(api),
       MallaService(api),
+      AyudaService(api),
     );
   }
 
@@ -65,6 +68,7 @@ class AppDependencias {
   final RequisitosService requisitos;
   final ProgresoService progreso;
   final MallaService malla;
+  final AyudaService ayuda;
 }
 
 void main() {
@@ -121,6 +125,7 @@ class _DinamikAppState extends State<DinamikApp> {
         Provider<RequisitosService>.value(value: deps.requisitos),
         Provider<ProgresoService>.value(value: deps.progreso),
         Provider<MallaService>.value(value: deps.malla),
+        Provider<AyudaService>.value(value: deps.ayuda),
       ],
       child: MaterialApp(
         title: 'DinamikUTB',

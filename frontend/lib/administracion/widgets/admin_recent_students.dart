@@ -76,122 +76,119 @@ class _AdminRecentStudentsState extends State<AdminRecentStudents> {
           const SizedBox(height: 12),
           FutureBuilder<List<AdminStudent>>(
             future: _future,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return AdminLoadError(
-                  message: adminErrorMessage(snapshot.error),
-                  retry: _retry,
-                );
-              }
-              if (!snapshot.hasData) {
-                return const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              final students = snapshot.data!;
-              if (students.isEmpty) {
-                return const AdminEmptyState(
-                  icon: Icons.groups_2_outlined,
-                  title: 'Aún no hay estudiantes registrados',
-                  detail: 'Los nuevos registros aparecerán en esta sección.',
-                );
-              }
-              return LayoutBuilder(
-                builder: (context, constraints) {
-                  // Vista móvil / estrecha
-                  if (constraints.maxWidth < 650) {
-                    return Column(
-                      children: [
-                        for (final student in students)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: CircleAvatar(
-                              backgroundColor: AppColors.infoBg,
-                              child: Text(
-                                student.nombre.isEmpty
-                                    ? '?'
-                                    : student.nombre[0].toUpperCase(),
-                                style: const TextStyle(color: AppColors.navy),
-                              ),
-                            ),
-                            title: Text(
-                              student.nombre,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '${student.codigo} · ${student.programa}\nSemestre ${student.semestre ?? '—'}',
-                              style: const TextStyle(fontSize: 10, height: 1.5),
-                            ),
-                            isThreeLine: true,
-                            trailing: AdminStatusTag(
-                              student.activo ? 'Activo' : 'Inactivo',
-                            ),
-                          ),
-                      ],
-                    );
-                  }
-
-                  // Vista amplia con DataTable scrollable horizontalmente para evitar colapso
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minWidth: constraints.maxWidth,
-                      ),
-                      child: DataTable(
-                        columnSpacing: 24,
-                        columns: const [
-                          DataColumn(label: Text('Estudiante')),
-                          DataColumn(label: Text('Código')),
-                          DataColumn(label: Text('Programa')),
-                          DataColumn(label: Text('Semestre')),
-                          DataColumn(label: Text('Estado')),
-                        ],
-                        rows: [
-                          for (final student in students)
-                            DataRow(
-                              cells: [
-                                DataCell(
-                                  SizedBox(
-                                    width: 170,
-                                    child: Text(
-                                      student.nombre,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ),
-                                DataCell(Text(student.codigo)),
-                                DataCell(
-                                  SizedBox(
-                                    width: 190,
-                                    child: Text(
-                                      student.programa,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ),
-                                DataCell(Text('${student.semestre ?? '—'}')),
-                                DataCell(
-                                  AdminStatusTag(
-                                    student.activo ? 'Activo' : 'Inactivo',
-                                  ),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
+            builder: _buildStudentState,
           ),
         ],
       ),
     ),
   );
+
+  Widget _buildStudentState(
+    BuildContext context,
+    AsyncSnapshot<List<AdminStudent>> snapshot,
+  ) {
+    if (snapshot.hasError) {
+      return AdminLoadError(
+        message: adminErrorMessage(snapshot.error),
+        retry: _retry,
+      );
+    }
+    if (!snapshot.hasData) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    final students = snapshot.data!;
+    if (students.isEmpty) {
+      return const AdminEmptyState(
+        icon: Icons.groups_2_outlined,
+        title: 'Aún no hay estudiantes registrados',
+        detail: 'Los nuevos registros aparecerán en esta sección.',
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _buildStudentLayout(students, constraints.maxWidth),
+    );
+  }
+
+  Widget _buildStudentLayout(List<AdminStudent> students, double width) {
+    if (width < 650) return _buildCompactStudents(students);
+    return _buildStudentTable(students, width);
+  }
+
+  Widget _buildCompactStudents(List<AdminStudent> students) => Column(
+    children: [
+      for (final student in students)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: CircleAvatar(
+            backgroundColor: AppColors.infoBg,
+            child: Text(
+              student.nombre.isEmpty ? '?' : student.nombre[0].toUpperCase(),
+              style: const TextStyle(color: AppColors.navy),
+            ),
+          ),
+          title: Text(
+            student.nombre,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          ),
+          subtitle: Text(
+            '${student.codigo} · ${student.programa}\nSemestre ${student.semestre ?? '—'}',
+            style: const TextStyle(fontSize: 10, height: 1.5),
+          ),
+          isThreeLine: true,
+          trailing: AdminStatusTag(student.activo ? 'Activo' : 'Inactivo'),
+        ),
+    ],
+  );
+
+  Widget _buildStudentTable(List<AdminStudent> students, double width) =>
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: width),
+          child: DataTable(
+            columnSpacing: 24,
+            columns: const [
+              DataColumn(label: Text('Estudiante')),
+              DataColumn(label: Text('Código')),
+              DataColumn(label: Text('Programa')),
+              DataColumn(label: Text('Semestre')),
+              DataColumn(label: Text('Estado')),
+            ],
+            rows: [
+              for (final student in students)
+                DataRow(
+                  cells: [
+                    DataCell(
+                      SizedBox(
+                        width: 170,
+                        child: Text(
+                          student.nombre,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    DataCell(Text(student.codigo)),
+                    DataCell(
+                      SizedBox(
+                        width: 190,
+                        child: Text(
+                          student.programa,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    DataCell(Text('${student.semestre ?? '—'}')),
+                    DataCell(
+                      AdminStatusTag(student.activo ? 'Activo' : 'Inactivo'),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      );
 }

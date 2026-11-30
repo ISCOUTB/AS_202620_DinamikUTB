@@ -91,7 +91,11 @@ class _RequisitoRutaCardState extends State<RequisitoRutaCard>
           ),
           child: RotationTransition(
             turns: _giro,
-            child: const Icon(Icons.autorenew_rounded, color: Dash.amber, size: 26),
+            child: const Icon(
+              Icons.autorenew_rounded,
+              color: Dash.amber,
+              size: 26,
+            ),
           ),
         );
       default:
@@ -105,7 +109,11 @@ class _RequisitoRutaCardState extends State<RequisitoRutaCard>
               color: Dash.aqua.withValues(alpha: 0.2),
               border: Border.all(color: Dash.aqua, width: 2),
             ),
-            child: const Icon(Icons.rocket_launch_outlined, color: Dash.aqua, size: 24),
+            child: const Icon(
+              Icons.rocket_launch_outlined,
+              color: Dash.aqua,
+              size: 24,
+            ),
           );
         }
         return SizedBox(
@@ -125,7 +133,9 @@ class _RequisitoRutaCardState extends State<RequisitoRutaCard>
                 ),
               ),
               Icon(
-                avance == null ? Icons.hourglass_empty_rounded : Icons.lock_clock_outlined,
+                avance == null
+                    ? Icons.hourglass_empty_rounded
+                    : Icons.lock_clock_outlined,
                 color: Colors.white70,
                 size: 20,
               ),
@@ -164,23 +174,34 @@ class _RequisitoRutaCardState extends State<RequisitoRutaCard>
                         if (r.categoria != null)
                           Container(
                             margin: const EdgeInsets.only(bottom: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               color: color.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               r.categoria!,
-                              style: Dash.body(11.5, weight: FontWeight.w700, color: color),
+                              style: Dash.body(
+                                11.5,
+                                weight: FontWeight.w700,
+                                color: color,
+                              ),
                             ),
                           ),
-                        Text(r.nombre, style: Dash.body(17, weight: FontWeight.w700)),
+                        Text(
+                          r.nombre,
+                          style: Dash.body(17, weight: FontWeight.w700),
+                        ),
                         const SizedBox(height: 3),
                         Text(
                           _subtitulo(r),
                           style: Dash.body(
                             13,
-                            color: r.habilitado == true && r.estado == 'pendiente'
+                            color:
+                                r.habilitado == true && r.estado == 'pendiente'
                                 ? Dash.aqua
                                 : Colors.white.withValues(alpha: 0.78),
                           ),
@@ -191,7 +212,10 @@ class _RequisitoRutaCardState extends State<RequisitoRutaCard>
                   AnimatedRotation(
                     turns: _abierta ? 0.5 : 0,
                     duration: const Duration(milliseconds: 250),
-                    child: const Icon(Icons.expand_more_rounded, color: Colors.white70),
+                    child: const Icon(
+                      Icons.expand_more_rounded,
+                      color: Colors.white70,
+                    ),
                   ),
                 ],
               ),
@@ -220,99 +244,149 @@ class _RequisitoRutaCardState extends State<RequisitoRutaCard>
       children: [
         const Divider(color: Colors.white24, height: 1),
         const SizedBox(height: 12),
-        if (avance != null && r.estado != 'cumplido') ...[
-          Row(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: avance,
-                    minHeight: 8,
-                    backgroundColor: Colors.white.withValues(alpha: 0.15),
-                    color: avance >= 1 ? Dash.aqua : Dash.amber,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                '${r.creditosRequeridos! - (r.creditosFaltantes ?? 0)}/${r.creditosRequeridos} cr',
-                style: Dash.code(12),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-        ],
+        _creditProgress(r, avance),
         if (r.guiaResumen != null)
           Text(
             r.guiaResumen!,
-            style: Dash.body(14, color: Colors.white.withValues(alpha: 0.9), height: 1.4),
+            style: Dash.body(
+              14,
+              color: Colors.white.withValues(alpha: 0.9),
+              height: 1.4,
+            ),
           ),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (r.tiempoEstimado != null)
-              _Dato(icono: Icons.schedule_outlined, texto: r.tiempoEstimado!),
-            if (r.portalOficial != null)
-              _Dato(icono: Icons.link_rounded, texto: r.portalOficial!, seleccionable: true),
-            if (r.evidencia != null && r.evidencia!.isNotEmpty)
-              _Dato(icono: Icons.verified_outlined, texto: r.evidencia!),
-          ],
-        ),
-        if (pasos.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Text('Cómo cumplirlo paso a paso', style: Dash.body(15, weight: FontWeight.w700)),
-              ),
-              Text('${_hechos.length}/${pasos.length}', style: Dash.code(13, color: Dash.aqua)),
-            ],
-          ),
-          const SizedBox(height: 4),
-          for (var i = 0; i < pasos.length; i++)
-            CheckboxListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              activeColor: Dash.aqua,
-              checkColor: Dash.ink,
-              side: const BorderSide(color: Colors.white70, width: 1.5),
-              value: _hechos.contains(i),
-              onChanged: (v) => setState(() {
-                if (v ?? false) {
-                  _hechos.add(i);
-                } else {
-                  _hechos.remove(i);
-                }
-              }),
-              title: Text(
-                pasos[i].titulo,
-                style: Dash.body(
-                  14,
-                  weight: FontWeight.w600,
-                  color: _hechos.contains(i) ? Colors.white54 : Colors.white,
-                ).copyWith(
-                  decoration: _hechos.contains(i) ? TextDecoration.lineThrough : null,
-                ),
-              ),
-              subtitle: Text(
-                [pasos[i].detalle, if (pasos[i].oficina.isNotEmpty) '→ ${pasos[i].oficina}']
-                    .where((s) => s.isNotEmpty)
-                    .join('\n'),
-                style: Dash.body(12.5, color: Colors.white.withValues(alpha: 0.7), height: 1.3),
-              ),
-            ),
-        ],
+        _requirementDetails(r),
+        _guideSteps(pasos),
       ],
     );
   }
+
+  Widget _creditProgress(RutaRequisito requisito, double? avance) {
+    if (avance == null || requisito.estado == 'cumplido') {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: avance,
+                  minHeight: 8,
+                  backgroundColor: Colors.white.withValues(alpha: 0.15),
+                  color: avance >= 1 ? Dash.aqua : Dash.amber,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              '${requisito.creditosRequeridos! - (requisito.creditosFaltantes ?? 0)}/${requisito.creditosRequeridos} cr',
+              style: Dash.code(12),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
+  Widget _requirementDetails(RutaRequisito requisito) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      if (requisito.tiempoEstimado != null)
+        _Dato(icono: Icons.schedule_outlined, texto: requisito.tiempoEstimado!),
+      if (requisito.portalOficial != null)
+        _Dato(
+          icono: Icons.link_rounded,
+          texto: requisito.portalOficial!,
+          seleccionable: true,
+        ),
+      if (requisito.evidencia != null && requisito.evidencia!.isNotEmpty)
+        _Dato(icono: Icons.verified_outlined, texto: requisito.evidencia!),
+    ],
+  );
+
+  Widget _guideSteps(List<PasoGuia> pasos) {
+    if (pasos.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Cómo cumplirlo paso a paso',
+                style: Dash.body(15, weight: FontWeight.w700),
+              ),
+            ),
+            Text(
+              '${_hechos.length}/${pasos.length}',
+              style: Dash.code(13, color: Dash.aqua),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        for (var index = 0; index < pasos.length; index++)
+          _stepTile(index, pasos[index]),
+      ],
+    );
+  }
+
+  Widget _stepTile(int index, PasoGuia paso) => Material(
+    color: Colors.transparent,
+    child: CheckboxListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      activeColor: Dash.aqua,
+      checkColor: Dash.ink,
+      side: const BorderSide(color: Colors.white70, width: 1.5),
+      value: _hechos.contains(index),
+      onChanged: (value) => setState(() {
+        if (value ?? false) {
+          _hechos.add(index);
+        } else {
+          _hechos.remove(index);
+        }
+      }),
+      title: Text(
+        paso.titulo,
+        style:
+            Dash.body(
+              14,
+              weight: FontWeight.w600,
+              color: _hechos.contains(index) ? Colors.white54 : Colors.white,
+            ).copyWith(
+              decoration: _hechos.contains(index)
+                  ? TextDecoration.lineThrough
+                  : null,
+            ),
+      ),
+      subtitle: Text(
+        [
+          paso.detalle,
+          if (paso.oficina.isNotEmpty) '→ ${paso.oficina}',
+        ].where((value) => value.isNotEmpty).join('\n'),
+        style: Dash.body(
+          12.5,
+          color: Colors.white.withValues(alpha: 0.7),
+          height: 1.3,
+        ),
+      ),
+    ),
+  );
 }
 
 class _Dato extends StatelessWidget {
-  const _Dato({required this.icono, required this.texto, this.seleccionable = false});
+  const _Dato({
+    required this.icono,
+    required this.texto,
+    this.seleccionable = false,
+  });
 
   final IconData icono;
   final String texto;
@@ -322,7 +396,9 @@ class _Dato extends StatelessWidget {
   Widget build(BuildContext context) {
     final estilo = Dash.body(12.5, color: Colors.white.withValues(alpha: 0.9));
     return Container(
-      constraints: BoxConstraints(maxWidth: math.max(120, MediaQuery.sizeOf(context).width - 120)),
+      constraints: BoxConstraints(
+        maxWidth: math.max(120, MediaQuery.sizeOf(context).width - 120),
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.1),

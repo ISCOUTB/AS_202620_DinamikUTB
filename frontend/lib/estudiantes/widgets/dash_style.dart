@@ -63,7 +63,11 @@ bool esCompacto(BuildContext context) => MediaQuery.sizeOf(context).width < 600;
 String fechaCorta(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
-double c01(double v) => v < 0 ? 0 : (v > 1 ? 1 : v);
+double c01(double value) {
+  if (value < 0) return 0;
+  if (value > 1) return 1;
+  return value;
+}
 
 /// Panel de vidrio, como el de la bienvenida y el inicio de sesión.
 class GlassPanel extends StatelessWidget {

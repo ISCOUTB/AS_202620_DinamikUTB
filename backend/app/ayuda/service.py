@@ -20,6 +20,18 @@ def programas_de_coordinador(db: Session, email: str) -> list[str]:
     return [f[0] for f in filas]
 
 
+def puede_gestionar_estudiante(db: Session, usuario: Usuario, codigo_estudiantil: str) -> bool:
+    if usuario.rol == Rol.ADMINISTRADOR:
+        return True
+    if usuario.rol != Rol.COORDINADOR:
+        return False
+    estudiante = obtener_estudiante(db, codigo_estudiantil)
+    if estudiante is None:
+        return False
+    programas = programas_de_coordinador(db, usuario.email)
+    return bool(programas) and estudiante.programa in programas
+
+
 def coordinador_de_programa(db: Session, programa: str) -> CoordinadorPrograma | None:
     return (
         db.query(CoordinadorPrograma)

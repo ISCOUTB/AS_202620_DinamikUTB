@@ -30,6 +30,16 @@ class ElegibilidadOut(BaseModel):
     habilitado: bool
 
 
+class AlertaOut(BaseModel):
+    requisito_id: int
+    nombre: str
+    categoria: str
+    semestre_recomendado: int
+    urgencia: Literal["urgente", "proxima"]
+    creditos_faltantes: int | None = None
+    habilitado: bool | None = None
+
+
 class ResumenRequisitosOut(BaseModel):
     total: int
     cumplidos: int

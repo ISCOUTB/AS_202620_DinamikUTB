@@ -30,7 +30,11 @@ _PROTEGIDAS = {
 @router.get(
     "/coordinador",
     response_model=CoordinadorOut,
-    responses={**_PROTEGIDAS, 404: {"description": "Sin coordinador registrado"}},
+    responses={
+        **_PROTEGIDAS,
+        404: {"description": "Sin coordinador registrado"},
+        422: {"description": "Programa inválido para consultar el directorio"},
+    },
 )
 def consultar_coordinador(
     usuario: CurrentUser,

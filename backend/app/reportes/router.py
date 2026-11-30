@@ -21,8 +21,10 @@ def _celda_csv(value: object) -> str:
 
 
 @router.get("/estudiantes.csv")
-def exportar_estudiantes(_gestor: GestorUser, db: DbSession):
-    filas = (
+def exportar_estudiantes(gestor: GestorUser, db: DbSession):
+    from app.ayuda.service import programas_de_coordinador
+    from app.usuarios.roles import Rol
+    consulta = (
         db.query(
             Estudiante.codigo_estudiantil,
             Estudiante.nombre,
@@ -36,6 +38,12 @@ def exportar_estudiantes(_gestor: GestorUser, db: DbSession):
         .join(Usuario, Usuario.codigo_estudiantil == Estudiante.codigo_estudiantil)
         .outerjoin(Requisito, Requisito.estudiante_id == Estudiante.codigo_estudiantil)
         .filter(Usuario.rol == "estudiante")
+    )
+    if gestor.rol == Rol.COORDINADOR:
+        propios = programas_de_coordinador(db, gestor.email)
+        consulta = consulta.filter(Estudiante.programa.in_(propios)) if propios else consulta.filter(Estudiante.id < 0)
+    filas = (
+        consulta
         .group_by(
             Estudiante.id,
             Usuario.id,

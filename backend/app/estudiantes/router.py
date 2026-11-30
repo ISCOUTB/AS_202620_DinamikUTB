@@ -56,20 +56,32 @@ def _programa_existente(db, nombre: str) -> Programa:
 
 @router.get("/estadisticas/resumen")
 def estadisticas_resumen(_gestor: GestorUser, db: DbSession):
-    total_est = db.query(Estudiante).count()
+    from app.ayuda.service import programas_de_coordinador
+    consulta_est = db.query(Estudiante)
+    consulta_req = db.query(Requisito)
+    if _gestor.rol == Rol.COORDINADOR:
+        propios = programas_de_coordinador(db, _gestor.email)
+        if not propios:
+            consulta_est = consulta_est.filter(Estudiante.id < 0)
+            consulta_req = consulta_req.filter(Requisito.id < 0)
+        else:
+            consulta_est = consulta_est.filter(Estudiante.programa.in_(propios))
+            codigos = [fila[0] for fila in consulta_est.with_entities(Estudiante.codigo_estudiantil).all()]
+            consulta_req = consulta_req.filter(Requisito.estudiante_id.in_(codigos))
+    total_est = consulta_est.count()
     total_prog = db.query(Programa).count()
     por_prog = dict(
-        db.query(Estudiante.programa, func.count(Estudiante.id))
+        consulta_est.with_entities(Estudiante.programa, func.count(Estudiante.id))
         .group_by(Estudiante.programa)
         .all()
     )
     por_sem = dict(
-        db.query(Estudiante.semestre, func.count(Estudiante.id))
+        consulta_est.with_entities(Estudiante.semestre, func.count(Estudiante.id))
         .group_by(Estudiante.semestre)
         .all()
     )
     estados_req = dict(
-        db.query(Requisito.estado, func.count(Requisito.id))
+        consulta_req.with_entities(Requisito.estado, func.count(Requisito.id))
         .group_by(Requisito.estado)
         .all()
     )
@@ -78,7 +90,7 @@ def estadisticas_resumen(_gestor: GestorUser, db: DbSession):
     return {
         "total_estudiantes": total_est,
         "total_programas": total_prog,
-        "estudiantes_proximos_grado": db.query(Estudiante).filter(Estudiante.semestre >= 8).count(),
+        "estudiantes_proximos_grado": consulta_est.filter(Estudiante.semestre >= 8).count(),
         "requisitos_pendientes": estados_req.get("pendiente", 0),
         "porcentaje_cumplimiento": cumplimiento,
         "por_programa": por_prog,
@@ -89,7 +101,7 @@ def estadisticas_resumen(_gestor: GestorUser, db: DbSession):
 
 @router.get("")
 def listar_estudiantes(
-    _gestor: GestorUser,
+    gestor: GestorUser,
     db: DbSession,
     buscar: str | None = None,
     programa: str | None = None,
@@ -98,10 +110,14 @@ def listar_estudiantes(
     limite: Annotated[int, Query(ge=1, le=200)] = 50,
     desplazamiento: Annotated[int, Query(ge=0)] = 0,
 ):
+    from app.ayuda.service import programas_de_coordinador
     q = (
         db.query(Estudiante, Usuario.email, Usuario.activo)
         .outerjoin(Usuario, Usuario.codigo_estudiantil == Estudiante.codigo_estudiantil)
     )
+    if gestor.rol == Rol.COORDINADOR:
+        propios = programas_de_coordinador(db, gestor.email)
+        q = q.filter(Estudiante.programa.in_(propios)) if propios else q.filter(Estudiante.id < 0)
     if buscar:
         termino = f"%{buscar.strip()}%"
         q = q.filter(
@@ -134,11 +150,18 @@ def listar_estudiantes(
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
-    responses={409: {"description": "Código estudiantil o correo ya registrado"}},
+    responses={
+        409: {"description": "Código estudiantil o correo ya registrado"},
+        422: {"description": "Correo o programa no válidos"},
+    },
 )
 def crear_estudiante(payload: EstudianteCreateIn, gestor: GestorUser, db: DbSession):
     email_limpio = _correo_institucional(payload.email)
     prog = _programa_existente(db, payload.programa)
+    if gestor.rol == Rol.COORDINADOR:
+        from app.ayuda.service import programas_de_coordinador
+        if payload.programa.strip() not in programas_de_coordinador(db, gestor.email):
+            raise HTTPException(status_code=404, detail="Programa no encontrado")
 
     if db.query(Estudiante).filter(Estudiante.codigo_estudiantil == payload.codigo_estudiantil.strip()).first():
         raise HTTPException(status_code=409, detail="Código estudiantil ya registrado")
@@ -214,6 +237,7 @@ def crear_estudiante(payload: EstudianteCreateIn, gestor: GestorUser, db: DbSess
 def actualizar_estudiante_admin(
     codigo: CodigoEstudiantilPath, payload: EstudianteAdminUpdateIn, gestor: GestorUser, db: DbSession
 ):
+    verificar_acceso_estudiante(db, gestor, codigo)
     email_limpio = _correo_institucional(payload.email)
     prog = _programa_existente(db, payload.programa)
 
@@ -265,8 +289,39 @@ def actualizar_estudiante_admin(
     },
 )
 def consultar_estudiante(codigo_estudiantil: CodigoEstudiantilPath, usuario: CurrentUser, db: DbSession):
-    verificar_acceso_estudiante(usuario, codigo_estudiantil)
+    verificar_acceso_estudiante(db, usuario, codigo_estudiantil)
     estudiante = service.obtener_estudiante(db, codigo_estudiantil)
     if estudiante is None:
         raise HTTPException(status_code=404, detail="Estudiante no encontrado")
     return estudiante
+
+
+@router.get(
+    "/{codigo_estudiantil}/historial",
+    responses={
+        401: {"description": "No autenticado"},
+        403: {"description": "Sin permisos sobre este recurso"},
+        404: {"description": "Estudiante no encontrado"},
+    },
+)
+def consultar_historial_estudiante(
+    codigo_estudiantil: CodigoEstudiantilPath,
+    usuario: GestorUser,
+    db: DbSession,
+    limite: Annotated[int, Query(ge=1, le=100)] = 50,
+    desplazamiento: Annotated[int, Query(ge=0)] = 0,
+):
+    verificar_acceso_estudiante(db, usuario, codigo_estudiantil)
+    filas = service.obtener_historial(db, codigo_estudiantil)
+    if filas is None:
+        raise HTTPException(status_code=404, detail="Estudiante no encontrado")
+    return [
+        {
+            "campo": fila.campo,
+            "valor_anterior": fila.valor_anterior,
+            "valor_nuevo": fila.valor_nuevo,
+            "actor_id": fila.actor_id,
+            "creado_en": fila.creado_en,
+        }
+        for fila in filas[desplazamiento:desplazamiento + limite]
+    ]

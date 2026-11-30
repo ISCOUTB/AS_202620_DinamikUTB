@@ -121,92 +121,91 @@ class _DashboardRequirementsPanelState
             ).textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
           ),
           const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ChoiceChip(
-                label: const Text('Todos'),
-                selected: _filtro == null,
-                onSelected: (_) => setState(() => _filtro = null),
-              ),
-              for (final estado in EstadoRequisito.values)
-                ChoiceChip(
-                  label: Text(switch (estado) {
-                    EstadoRequisito.cumplido => 'Cumplidos',
-                    EstadoRequisito.enProceso => 'En curso',
-                    EstadoRequisito.pendiente => 'Pendientes',
-                  }),
-                  selected: _filtro == estado,
-                  onSelected: (_) => setState(() => _filtro = estado),
-                ),
-            ],
-          ),
+          _filtros(),
           const SizedBox(height: 8),
-          if (widget.requisitos.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 18),
-              child: Text('Aún no tienes requisitos de grado registrados.'),
-            )
-          else
-            Builder(
-              builder: (context) {
-                final visibles = widget.requisitos
-                    .where(
-                      (requisito) =>
-                          _filtro == null || requisito.estado == _filtro,
-                    )
-                    .toList();
-                if (visibles.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 18),
-                    child: Text('No hay requisitos con este estado.'),
-                  );
-                }
-                return Column(
-                  children: [
-                    for (var index = 0; index < visibles.length; index++) ...[
-                      if (index > 0) const Divider(height: 1),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final titulo = Text(
-                              visibles[index].nombre,
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600),
-                            );
-                            final estado = RequirementStatusChip(
-                              estado: visibles[index].estado,
-                            );
-                            return constraints.maxWidth < 430
-                                ? Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      titulo,
-                                      const SizedBox(height: 8),
-                                      estado,
-                                    ],
-                                  )
-                                : Row(
-                                    children: [
-                                      Expanded(child: titulo),
-                                      const SizedBox(width: 12),
-                                      estado,
-                                    ],
-                                  );
-                          },
-                        ),
-                      ),
-                    ],
-                  ],
-                );
-              },
-            ),
+          _listaRequisitos(),
         ],
       ),
     ),
+  );
+
+  Widget _filtros() => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      ChoiceChip(
+        label: const Text('Todos'),
+        selected: _filtro == null,
+        onSelected: (_) => setState(() => _filtro = null),
+      ),
+      for (final estado in EstadoRequisito.values)
+        ChoiceChip(
+          label: Text(switch (estado) {
+            EstadoRequisito.cumplido => 'Cumplidos',
+            EstadoRequisito.enProceso => 'En curso',
+            EstadoRequisito.pendiente => 'Pendientes',
+          }),
+          selected: _filtro == estado,
+          onSelected: (_) => setState(() => _filtro = estado),
+        ),
+    ],
+  );
+
+  Widget _listaRequisitos() {
+    if (widget.requisitos.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 18),
+        child: Text('Aún no tienes requisitos de grado registrados.'),
+      );
+    }
+    final visible = widget.requisitos
+        .where((requisito) => _filtro == null || requisito.estado == _filtro)
+        .toList();
+    if (visible.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 18),
+        child: Text('No hay requisitos con este estado.'),
+      );
+    }
+    return Column(
+      children: [
+        for (var index = 0; index < visible.length; index++)
+          _filaRequisito(visible[index], index > 0),
+      ],
+    );
+  }
+
+  Widget _filaRequisito(Requisito requisito, bool divider) => Column(
+    children: [
+      if (divider) const Divider(height: 1),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final title = Text(
+              requisito.nombre,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+            );
+            final status = RequirementStatusChip(estado: requisito.estado);
+            if (constraints.maxWidth < 430) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [title, const SizedBox(height: 8), status],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: title),
+                const SizedBox(width: 12),
+                status,
+              ],
+            );
+          },
+        ),
+      ),
+    ],
   );
 }
 

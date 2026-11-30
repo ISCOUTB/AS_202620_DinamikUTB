@@ -184,11 +184,11 @@ class _AppShellState extends State<AppShell> {
               children: [
                 // Brumas suaves de la identidad de la app (recortadas al alto
                 // de la cabecera para no teñir el contenido de abajo).
-                Positioned.fill(
+                const Positioned.fill(
                   child: ClipRect(
                     child: Stack(
                       fit: StackFit.expand,
-                      children: const [
+                      children: [
                         Positioned(
                           top: -54,
                           right: 210,
@@ -293,8 +293,9 @@ class _AppShellState extends State<AppShell> {
                           correo: mostrarCorreo ? usuario.email : null,
                           rol: mostrarCorreo ? usuario.rol.etiqueta : null,
                           onProfile: () {
-                            final profileIndex =
-                                destinos.indexWhere((d) => d.label == 'Perfil');
+                            final profileIndex = destinos.indexWhere(
+                              (d) => d.label == 'Perfil',
+                            );
                             if (profileIndex >= 0) {
                               setState(() => _indice = profileIndex);
                             }
@@ -401,77 +402,77 @@ class _ChipUsuario extends StatelessWidget {
       ),
     ],
     child: Container(
-    padding: EdgeInsets.fromLTRB(4, 4, correo == null ? 4 : 11, 4),
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.8),
-      borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: AppColors.border),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.navy.withValues(alpha: 0.06),
-          blurRadius: 10,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 26,
-          height: 26,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: [AppColors.navy, AppColors.cyan],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Center(
-            child: Text(
-              inicial,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: 12,
-              ),
-            ),
-          ),
-        ),
-        if (correo != null) ...[
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 200),
-                child: Text(
-                  correo!,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Outfit',
-                    color: AppColors.navy,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-              if (rol != null)
-                Text(
-                  rol!,
-                  style: const TextStyle(
-                    fontFamily: 'Outfit',
-                    color: AppColors.textMuted,
-                    fontSize: 10.5,
-                  ),
-                ),
-            ],
+      padding: EdgeInsets.fromLTRB(4, 4, correo == null ? 4 : 11, 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.navy.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
-      ],
-    ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [AppColors.navy, AppColors.cyan],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                inicial,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
+          if (correo != null) ...[
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 200),
+                  child: Text(
+                    correo!,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Outfit',
+                      color: AppColors.navy,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                if (rol != null)
+                  Text(
+                    rol!,
+                    style: const TextStyle(
+                      fontFamily: 'Outfit',
+                      color: AppColors.textMuted,
+                      fontSize: 10.5,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
     ),
   );
 }

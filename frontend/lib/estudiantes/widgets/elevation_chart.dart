@@ -59,6 +59,61 @@ class _ElevationChartState extends State<ElevationChart>
     super.dispose();
   }
 
+  List<double> _percentagesWithCurrentCourses(List<NivelProgreso> levels) => [
+    for (final level in levels)
+      level.creditosTotales == 0
+          ? 0.0
+          : math.min(
+              100.0,
+              (level.creditosAprobados +
+                      (widget.enCursoPorNivel[level.nivel] ?? 0)) *
+                  100 /
+                  level.creditosTotales,
+            ),
+  ];
+
+  List<String> _tooltips(List<NivelProgreso> levels) => [
+    for (final level in levels)
+      'S${level.nivel} · ${level.porcentaje.toStringAsFixed(0)} % · '
+          '${level.creditosAprobados}/${level.creditosTotales} cr'
+          '${_courseTooltip(level.nivel)}',
+  ];
+
+  String _courseTooltip(int level) {
+    final inProgress = widget.enCursoPorNivel[level] ?? 0;
+    return inProgress > 0 ? ' · +$inProgress en curso' : '';
+  }
+
+  int? _indexAt(Offset point, Size size, int count) {
+    final geometry = _Geom(size, count);
+    final index = ((point.dx - _Geom.izq) / geometry.paso).round();
+    if (index < 0 || index >= count) return null;
+    if ((point.dx - geometry.x(index)).abs() >
+        math.max(geometry.paso / 2, 18)) {
+      return null;
+    }
+    return index;
+  }
+
+  void _updateHover(int? index) {
+    if (index != _hover) setState(() => _hover = index);
+  }
+
+  void _clearHover() {
+    if (_hover != null) setState(() => _hover = null);
+  }
+
+  void _selectLevel(
+    TapUpDetails details,
+    Size size,
+    List<NivelProgreso> levels,
+  ) {
+    final index = _indexAt(details.localPosition, size, levels.length);
+    if (index == null) return;
+    setState(() => _seleccion = index);
+    widget.onSeleccion(levels[index].nivel);
+  }
+
   @override
   Widget build(BuildContext context) {
     final niveles = widget.niveles;
@@ -67,55 +122,27 @@ class _ElevationChartState extends State<ElevationChart>
       return Text('Aún no hay semestres para graficar.', style: Dash.body(14));
     }
     final aprobado = [for (final x in niveles) x.porcentaje];
-    final conEnCurso = [
-      for (final x in niveles)
-        x.creditosTotales == 0
-            ? 0.0
-            : math.min(
-                100.0,
-                (x.creditosAprobados + (widget.enCursoPorNivel[x.nivel] ?? 0)) *
-                    100 /
-                    x.creditosTotales,
-              ),
+    final conEnCurso = _percentagesWithCurrentCourses(niveles);
+    final enCurso = [
+      for (final x in niveles) (widget.enCursoPorNivel[x.nivel] ?? 0) > 0,
     ];
-    final enCurso = [for (final x in niveles) (widget.enCursoPorNivel[x.nivel] ?? 0) > 0];
-    final tips = [
-      for (final x in niveles)
-        'S${x.nivel} · ${x.porcentaje.toStringAsFixed(0)} % · '
-            '${x.creditosAprobados}/${x.creditosTotales} cr'
-            '${(widget.enCursoPorNivel[x.nivel] ?? 0) > 0 ? ' · +${widget.enCursoPorNivel[x.nivel]} en curso' : ''}',
-    ];
+    final tips = _tooltips(niveles);
 
     return LayoutBuilder(
       builder: (context, c) {
         final tamano = Size(c.maxWidth, 230);
-        int? indiceDe(Offset p) {
-          final g = _Geom(tamano, n);
-          final i = ((p.dx - _Geom.izq) / g.paso).round();
-          if (i < 0 || i >= n) return null;
-          if ((p.dx - g.x(i)).abs() > math.max(g.paso / 2, 18)) return null;
-          return i;
-        }
 
         return MouseRegion(
           cursor: SystemMouseCursors.click,
-          onHover: (e) {
-            final i = indiceDe(e.localPosition);
-            if (i != _hover) setState(() => _hover = i);
-          },
-          onExit: (_) {
-            if (_hover != null) setState(() => _hover = null);
-          },
+          onHover: (event) =>
+              _updateHover(_indexAt(event.localPosition, tamano, n)),
+          onExit: (_) => _clearHover(),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapUp: (d) {
-              final i = indiceDe(d.localPosition);
-              if (i == null) return;
-              setState(() => _seleccion = i);
-              widget.onSeleccion(niveles[i].nivel);
-            },
+            onTapUp: (details) => _selectLevel(details, tamano, niveles),
             child: Semantics(
-              label: 'Gráfico de avance por semestre. Toca un semestre para ver sus materias.',
+              label:
+                  'Gráfico de avance por semestre. Toca un semestre para ver sus materias.',
               child: SizedBox(
                 width: tamano.width,
                 height: tamano.height,
@@ -216,7 +243,10 @@ class _ElevacionPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
     canvas.drawPath(Path(), Paint());
-    tp.paint(canvas, Offset(o.dx - tp.width * ancla, vertical ? o.dy - tp.height / 2 : o.dy));
+    tp.paint(
+      canvas,
+      Offset(o.dx - tp.width * ancla, vertical ? o.dy - tp.height / 2 : o.dy),
+    );
   }
 
   @override
@@ -231,19 +261,31 @@ class _ElevacionPainter extends CustomPainter {
       ..color = Colors.white.withValues(alpha: 0.12);
     for (final v in [0, 50, 100]) {
       final y = g.y(v.toDouble());
-      canvas.drawLine(Offset(_Geom.izq, y), Offset(size.width - _Geom.der, y), rejilla);
+      canvas.drawLine(
+        Offset(_Geom.izq, y),
+        Offset(size.width - _Geom.der, y),
+        rejilla,
+      );
       _texto(
         canvas,
         '$v%',
         Offset(_Geom.izq - 8, y),
-        Dash.code(11, color: Colors.white.withValues(alpha: 0.6), weight: FontWeight.w500),
+        Dash.code(
+          11,
+          color: Colors.white.withValues(alpha: 0.6),
+          weight: FontWeight.w500,
+        ),
         ancla: 1,
         vertical: true,
       );
     }
 
-    final puntosA = [for (var i = 0; i < n; i++) Offset(g.x(i), g.y(aprobado[i]))];
-    final puntosE = [for (var i = 0; i < n; i++) Offset(g.x(i), g.y(conEnCurso[i]))];
+    final puntosA = [
+      for (var i = 0; i < n; i++) Offset(g.x(i), g.y(aprobado[i])),
+    ];
+    final puntosE = [
+      for (var i = 0; i < n; i++) Offset(g.x(i), g.y(conEnCurso[i])),
+    ];
     final curvaA = _suave(puntosA);
     final curvaE = _suave(puntosE);
 
@@ -257,18 +299,25 @@ class _ElevacionPainter extends CustomPainter {
       ..lineTo(puntosA.first.dx, g.y(0))
       ..close();
     canvas.save();
-    canvas.clipRect(Rect.fromLTWH(0, _Geom.arriba - 6, size.width, g.alto + 12));
+    canvas.clipRect(
+      Rect.fromLTWH(0, _Geom.arriba - 6, size.width, g.alto + 12),
+    );
     canvas.drawPath(
       area,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Dash.aqua.withValues(alpha: 0.38), Dash.aqua.withValues(alpha: 0)],
+          colors: [
+            Dash.aqua.withValues(alpha: 0.38),
+            Dash.aqua.withValues(alpha: 0),
+          ],
         ).createShader(Rect.fromLTWH(0, _Geom.arriba, size.width, g.alto)),
     );
 
-    if (conEnCurso.asMap().entries.any((e) => e.value > aprobado[e.key] + 0.5)) {
+    if (conEnCurso.asMap().entries.any(
+      (e) => e.value > aprobado[e.key] + 0.5,
+    )) {
       _punteada(
         canvas,
         curvaE,
@@ -320,7 +369,9 @@ class _ElevacionPainter extends CustomPainter {
         Offset(g.x(i), size.height - _Geom.abajo + 12),
         Dash.code(
           12,
-          color: seleccionado ? Colors.white : Colors.white.withValues(alpha: 0.65),
+          color: seleccionado
+              ? Colors.white
+              : Colors.white.withValues(alpha: 0.65),
           weight: seleccionado ? FontWeight.w800 : FontWeight.w500,
         ),
       );
@@ -344,7 +395,11 @@ class _ElevacionPainter extends CustomPainter {
           ..color = Dash.amber.withValues(alpha: 0.55 * (1 - v)),
       );
     }
-    canvas.drawCircle(o, r + 2, Paint()..color = Dash.ink.withValues(alpha: 0.9));
+    canvas.drawCircle(
+      o,
+      r + 2,
+      Paint()..color = Dash.ink.withValues(alpha: 0.9),
+    );
     if (pct >= 99.5) {
       canvas.drawCircle(o, r, Paint()..color = Dash.aqua);
       final x = Paint()
@@ -355,7 +410,11 @@ class _ElevacionPainter extends CustomPainter {
       canvas.drawLine(o + Offset(-d, -d), o + Offset(d, d), x);
       canvas.drawLine(o + Offset(d, -d), o + Offset(-d, d), x);
     } else {
-      canvas.drawCircle(o, r, Paint()..color = Colors.white.withValues(alpha: 0.14));
+      canvas.drawCircle(
+        o,
+        r,
+        Paint()..color = Colors.white.withValues(alpha: 0.14),
+      );
       if (pct > 0) {
         canvas.drawArc(
           Rect.fromCircle(center: o, radius: r - 1.5),
@@ -374,22 +433,32 @@ class _ElevacionPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5
-          ..color = enCurso[i] ? Dash.amber : Colors.white.withValues(alpha: 0.5),
+          ..color = enCurso[i]
+              ? Dash.amber
+              : Colors.white.withValues(alpha: 0.5),
       );
     }
   }
 
   void _tooltip(Canvas canvas, Size size, Offset o, String texto) {
     final tp = TextPainter(
-      text: TextSpan(text: texto, style: Dash.code(12, weight: FontWeight.w600)),
+      text: TextSpan(
+        text: texto,
+        style: Dash.code(12, weight: FontWeight.w600),
+      ),
       textDirection: TextDirection.ltr,
     )..layout();
     const pad = 10.0;
     final w = tp.width + pad * 2;
     final h = tp.height + pad * 1.4;
-    final x = (o.dx - w / 2).clamp(4.0, math.max(4.0, size.width - w - 4)).toDouble();
+    final x = (o.dx - w / 2)
+        .clamp(4.0, math.max(4.0, size.width - w - 4))
+        .toDouble();
     final y = math.max(2.0, o.dy - h - 16);
-    final caja = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), const Radius.circular(10));
+    final caja = RRect.fromRectAndRadius(
+      Rect.fromLTWH(x, y, w, h),
+      const Radius.circular(10),
+    );
     canvas.drawRRect(caja, Paint()..color = Dash.ink.withValues(alpha: 0.94));
     canvas.drawRRect(
       caja,
@@ -403,5 +472,7 @@ class _ElevacionPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ElevacionPainter old) =>
-      old.activo != activo || old.aprobado != aprobado || old.conEnCurso != conEnCurso;
+      old.activo != activo ||
+      old.aprobado != aprobado ||
+      old.conEnCurso != conEnCurso;
 }

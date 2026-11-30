@@ -4,8 +4,7 @@ import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -24,35 +23,21 @@ from app.usuarios.dependencies import AdminUser, CurrentUser
 from app.usuarios.models import Usuario
 from app.usuarios.reset_token_model import PasswordResetToken
 from app.usuarios.roles import Rol
-from app.usuarios.schemas import LoginIn, TokenOut, UsuarioOut
+from app.usuarios.schemas import (
+    AdminUserCreateIn,
+    LoginIn,
+    PasswordChangeIn,
+    PasswordRecoverIn,
+    PasswordResetIn,
+    PerfilUpdateIn,
+    TokenOut,
+    UsuarioOut,
+)
 
 logger = logging.getLogger("dinamikutb")
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-class PerfilUpdateIn(BaseModel):
-    nombre: str
-    programa: str
-    semestre: int
-
-
-class PasswordChangeIn(BaseModel):
-    current_password: str
-    new_password: str
-
-
-class PasswordRecoverIn(BaseModel):
-    email: str
-
-
-class PasswordResetIn(BaseModel):
-    token: str
-    new_password: str
-
-
-class AdminUserCreateIn(BaseModel):
-    email: str
-    password: str
 
 
 @router.post(
@@ -177,7 +162,10 @@ def actualizar_mi_perfil(
     }
 
 
-@router.put("/password")
+@router.put(
+    "/password",
+    responses={400: {"description": "La contraseña actual o la nueva contraseña no es válida"}},
+)
 def cambiar_password(
     payload: PasswordChangeIn,
     usuario: CurrentUser,
@@ -215,7 +203,10 @@ def recuperar_password(payload: PasswordRecoverIn):
     )
 
 
-@router.post("/password/restablecer")
+@router.post(
+    "/password/restablecer",
+    responses={400: {"description": "El token es inválido, expiró o la contraseña no es válida"}},
+)
 def restablecer_password(
     payload: PasswordResetIn,
     db: DbSession,
@@ -263,6 +254,7 @@ def listar_administradores(
 @router.post(
     "/administradores",
     status_code=status.HTTP_201_CREATED,
+    responses={422: {"description": "Rol inválido"}},
 )
 def crear_administrador(
     payload: AdminUserCreateIn,
@@ -270,6 +262,9 @@ def crear_administrador(
     db: DbSession,
     rol: str = "coordinador",
 ):
+    limpio = payload.email.strip().lower()
+    if not limpio.endswith(("@utb.edu.co", "@dinamikutb.dev")):
+        raise HTTPException(status_code=422, detail="Correo institucional no válido")
     if rol not in ("coordinador", "administrador"):
         raise HTTPException(
             status_code=422,
@@ -278,7 +273,7 @@ def crear_administrador(
 
     u = service.crear_usuario(
         db,
-        payload.email,
+        limpio,
         payload.password,
         rol,
     )
@@ -291,13 +286,20 @@ def crear_administrador(
     }
 
 
-@router.put("/administradores/{user_id}")
+@router.put(
+    "/administradores/{user_id}",
+    responses={
+        400: {"description": "No se puede desactivar ni cambiar el rol de la propia cuenta"},
+        404: {"description": "Usuario no encontrado"},
+        422: {"description": "Rol inválido"},
+    },
+)
 def actualizar_administrador(
     user_id: int,
     admin: AdminUser,
     db: DbSession,
-    activo: bool = True,
-    rol: str = "estudiante",
+    activo: bool = Query(...),
+    rol: str = Query(...),
 ):
     if rol not in {r.value for r in Rol}:
         raise HTTPException(
@@ -334,7 +336,10 @@ def actualizar_administrador(
     }
 
 
-@router.post("/administradores/{user_id}/recuperacion")
+@router.post(
+    "/administradores/{user_id}/recuperacion",
+    responses={404: {"description": "Usuario no encontrado"}},
+)
 def emitir_recuperacion(
     user_id: int,
     _admin: AdminUser,

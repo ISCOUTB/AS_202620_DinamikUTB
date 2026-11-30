@@ -2,12 +2,18 @@
   "components": {
     "schemas": {
       "AdminUserCreateIn": {
+        "additionalProperties": false,
         "properties": {
           "email": {
+            "maxLength": 254,
+            "minLength": 6,
+            "pattern": "^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$",
             "title": "Email",
             "type": "string"
           },
           "password": {
+            "maxLength": 128,
+            "minLength": 12,
             "title": "Password",
             "type": "string"
           }
@@ -17,6 +23,65 @@
           "password"
         ],
         "title": "AdminUserCreateIn",
+        "type": "object"
+      },
+      "AlertaOut": {
+        "properties": {
+          "categoria": {
+            "title": "Categoria",
+            "type": "string"
+          },
+          "creditos_faltantes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creditos Faltantes"
+          },
+          "habilitado": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Habilitado"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "requisito_id": {
+            "title": "Requisito Id",
+            "type": "integer"
+          },
+          "semestre_recomendado": {
+            "title": "Semestre Recomendado",
+            "type": "integer"
+          },
+          "urgencia": {
+            "enum": [
+              "urgente",
+              "proxima"
+            ],
+            "title": "Urgencia",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requisito_id",
+          "nombre",
+          "categoria",
+          "semestre_recomendado",
+          "urgencia"
+        ],
+        "title": "AlertaOut",
         "type": "object"
       },
       "CoordinadorOut": {
@@ -426,7 +491,7 @@
           },
           "password": {
             "maxLength": 128,
-            "minLength": 8,
+            "minLength": 12,
             "title": "Password",
             "type": "string"
           }
@@ -563,12 +628,16 @@
         "type": "object"
       },
       "PasswordChangeIn": {
+        "additionalProperties": false,
         "properties": {
           "current_password": {
+            "maxLength": 128,
             "title": "Current Password",
             "type": "string"
           },
           "new_password": {
+            "maxLength": 128,
+            "minLength": 12,
             "title": "New Password",
             "type": "string"
           }
@@ -581,8 +650,12 @@
         "type": "object"
       },
       "PasswordRecoverIn": {
+        "additionalProperties": false,
         "properties": {
           "email": {
+            "maxLength": 254,
+            "minLength": 6,
+            "pattern": "^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$",
             "title": "Email",
             "type": "string"
           }
@@ -594,12 +667,17 @@
         "type": "object"
       },
       "PasswordResetIn": {
+        "additionalProperties": false,
         "properties": {
           "new_password": {
+            "maxLength": 128,
+            "minLength": 12,
             "title": "New Password",
             "type": "string"
           },
           "token": {
+            "maxLength": 200,
+            "minLength": 20,
             "title": "Token",
             "type": "string"
           }
@@ -612,16 +690,23 @@
         "type": "object"
       },
       "PerfilUpdateIn": {
+        "additionalProperties": false,
         "properties": {
           "nombre": {
+            "maxLength": 160,
+            "minLength": 2,
             "title": "Nombre",
             "type": "string"
           },
           "programa": {
+            "maxLength": 120,
+            "minLength": 3,
             "title": "Programa",
             "type": "string"
           },
           "semestre": {
+            "maximum": 12.0,
+            "minimum": 1.0,
             "title": "Semestre",
             "type": "integer"
           }
@@ -1905,14 +1990,7 @@
             "description": "Successful Response"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Rol inválido"
           }
         },
         "security": [
@@ -1942,9 +2020,8 @@
           {
             "in": "query",
             "name": "activo",
-            "required": false,
+            "required": true,
             "schema": {
-              "default": true,
               "title": "Activo",
               "type": "boolean"
             }
@@ -1952,9 +2029,8 @@
           {
             "in": "query",
             "name": "rol",
-            "required": false,
+            "required": true,
             "schema": {
-              "default": "estudiante",
               "title": "Rol",
               "type": "string"
             }
@@ -1969,15 +2045,14 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "description": "No se puede desactivar ni cambiar el rol de la propia cuenta"
+          },
+          "404": {
+            "description": "Usuario no encontrado"
+          },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Rol inválido"
           }
         },
         "security": [
@@ -2013,6 +2088,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Usuario no encontrado"
           },
           "422": {
             "content": {
@@ -2177,6 +2255,9 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "description": "La contraseña actual o la nueva contraseña no es válida"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2263,6 +2344,9 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "description": "El token es inválido, expiró o la contraseña no es válida"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2323,14 +2407,7 @@
             "description": "Sin coordinador registrado"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Programa inválido para consultar el directorio"
           }
         },
         "security": [
@@ -2690,14 +2767,7 @@
             "description": "Código estudiantil o correo ya registrado"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Correo o programa no válidos"
           }
         },
         "security": [
@@ -2789,6 +2859,86 @@
           }
         ],
         "summary": "Consultar Estudiante",
+        "tags": [
+          "estudiantes"
+        ]
+      }
+    },
+    "/estudiantes/{codigo_estudiantil}/historial": {
+      "get": {
+        "operationId": "consultar_historial_estudiante_estudiantes__codigo_estudiantil__historial_get",
+        "parameters": [
+          {
+            "description": "Código estudiantil (alfanumérico, 4 a 20 caracteres)",
+            "in": "path",
+            "name": "codigo_estudiantil",
+            "required": true,
+            "schema": {
+              "description": "Código estudiantil (alfanumérico, 4 a 20 caracteres)",
+              "pattern": "^[A-Za-z0-9]{4,20}$",
+              "title": "Codigo Estudiantil",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desplazamiento",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Desplazamiento",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin permisos sobre este recurso"
+          },
+          "404": {
+            "description": "Estudiante no encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consultar Historial Estudiante",
         "tags": [
           "estudiantes"
         ]
@@ -2920,15 +3070,11 @@
             },
             "description": "Successful Response"
           },
+          "404": {
+            "description": "Programa no encontrado"
+          },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "La malla o sus cursos no son válidos"
           }
         },
         "security": [
@@ -2996,6 +3142,86 @@
           }
         ],
         "summary": "Consultar Progreso",
+        "tags": [
+          "currículo"
+        ]
+      }
+    },
+    "/malla/progreso/{codigo_estudiantil}/historial": {
+      "get": {
+        "operationId": "consultar_historial_malla_malla_progreso__codigo_estudiantil__historial_get",
+        "parameters": [
+          {
+            "description": "Código estudiantil (alfanumérico, 4 a 20 caracteres)",
+            "in": "path",
+            "name": "codigo_estudiantil",
+            "required": true,
+            "schema": {
+              "description": "Código estudiantil (alfanumérico, 4 a 20 caracteres)",
+              "pattern": "^[A-Za-z0-9]{4,20}$",
+              "title": "Codigo Estudiantil",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desplazamiento",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Desplazamiento",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin permisos sobre este recurso"
+          },
+          "404": {
+            "description": "Estudiante, programa o curso no encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consultar Historial Malla",
         "tags": [
           "currículo"
         ]
@@ -3342,6 +3568,9 @@
             },
             "description": "Successful Response"
           },
+          "404": {
+            "description": "Programa no encontrado"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -3478,6 +3707,66 @@
           }
         ],
         "summary": "Consultar Requisitos",
+        "tags": [
+          "requisitos"
+        ]
+      }
+    },
+    "/requisitos/{estudiante_id}/alertas": {
+      "get": {
+        "operationId": "consultar_alertas_requisitos__estudiante_id__alertas_get",
+        "parameters": [
+          {
+            "description": "Código estudiantil (alfanumérico, 4 a 20 caracteres)",
+            "in": "path",
+            "name": "estudiante_id",
+            "required": true,
+            "schema": {
+              "description": "Código estudiantil (alfanumérico, 4 a 20 caracteres)",
+              "pattern": "^[A-Za-z0-9]{4,20}$",
+              "title": "Estudiante Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AlertaOut"
+                  },
+                  "title": "Response Consultar Alertas Requisitos  Estudiante Id  Alertas Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin permisos sobre este recurso"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consultar Alertas",
         "tags": [
           "requisitos"
         ]
@@ -3723,6 +4012,85 @@
           }
         ],
         "summary": "Actualizar Estado",
+        "tags": [
+          "requisitos"
+        ]
+      }
+    },
+    "/requisitos/{requisito_id}/historial": {
+      "get": {
+        "operationId": "consultar_historial_requisito_requisitos__requisito_id__historial_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requisito_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Requisito Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desplazamiento",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Desplazamiento",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin permisos sobre este recurso"
+          },
+          "404": {
+            "description": "Requisito no encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consultar Historial Requisito",
         "tags": [
           "requisitos"
         ]

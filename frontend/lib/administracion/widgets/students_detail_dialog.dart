@@ -90,10 +90,10 @@ class StudentDetailDialog extends StatelessWidget {
                   future: service.obtenerResumen(student.codigo),
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
-                      return Center(
+                      return const Center(
                         child: Text(
                           'No se pudo obtener el progreso del estudiante.',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppColors.danger,
                           ),
@@ -180,7 +180,7 @@ class StudentDetailDialog extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           if (isAtRisk)
-                            _WarningBanner(
+                            const _WarningBanner(
                               icon: Icons.warning_amber_rounded,
                               color: AppColors.danger,
                               bgColor: AppColors.warningBg,
@@ -198,7 +198,7 @@ class StudentDetailDialog extends StatelessWidget {
                                   'Cursa semestres finales y aún mantiene $pendientes requisito(s) pendiente(s) de grado.',
                             )
                           else
-                            _WarningBanner(
+                            const _WarningBanner(
                               icon: Icons.check_circle_outline_rounded,
                               color: AppColors.successText,
                               bgColor: AppColors.successBg,

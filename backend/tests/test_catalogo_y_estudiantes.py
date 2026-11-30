@@ -71,7 +71,8 @@ def test_editar_requisito_renombra_a_los_asignados_y_conserva_la_guia():
     cuerpo = r.json()
     assert cuerpo["nombre"] == "Práctica profesional"
     assert cuerpo["semestre_recomendado"] == 9
-    assert cuerpo["obligatorio"] is False and cuerpo["activo"] is False
+    assert cuerpo["obligatorio"] is False
+    assert cuerpo["activo"] is False
     assert cuerpo["guia_resumen"] == "Guía original"  # no se borró
     with TestingSessionLocal() as db:
         asignado = db.query(Requisito).filter(Requisito.catalogo_id == cid).one()

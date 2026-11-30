@@ -65,9 +65,7 @@ def _contexto(db: Session, codigo: str) -> tuple[Estudiante, PlanEstudio]:
     return estudiante, plan
 
 
-def calcular_progreso(db: Session, codigo: str, hoy: date | None = None) -> dict:
-    hoy = hoy or date.today()
-    estudiante, plan = _contexto(db, codigo)
+def _items_cursos(db: Session, codigo: str, plan: PlanEstudio) -> list[dict]:
     cursos = [c for c in plan.cursos if c.activo]
     filas = {
         f.curso_id: f
@@ -103,12 +101,12 @@ def calcular_progreso(db: Session, codigo: str, hoy: date | None = None) -> dict
                 "nota": fila.nota if fila else None,
             }
         )
+    return items
 
-    total = plan.creditos_totales
+
+def _resumen_creditos(items: list[dict]) -> tuple[int, int, float | None]:
     cred_aprobados = sum(i["creditos"] for i in items if i["estado"] == "aprobado")
     cred_en_curso = sum(i["creditos"] for i in items if i["estado"] == "en_curso")
-    pendientes = max(0, total - cred_aprobados - cred_en_curso)
-
     con_nota = [
         (i["nota"], i["creditos"])
         for i in items
@@ -116,7 +114,10 @@ def calcular_progreso(db: Session, codigo: str, hoy: date | None = None) -> dict
     ]
     peso = sum(cr for _, cr in con_nota)
     promedio = round(sum(n * cr for n, cr in con_nota) / peso, 2) if peso else None
+    return cred_aprobados, cred_en_curso, promedio
 
+
+def _resumen_niveles(items: list[dict]) -> list[dict]:
     por_nivel: dict[int, list[int]] = {}
     for i in items:
         acumulado = por_nivel.setdefault(i["nivel"], [0, 0])
@@ -132,19 +133,52 @@ def calcular_progreso(db: Session, codigo: str, hoy: date | None = None) -> dict
         }
         for nivel, (tot, apr) in sorted(por_nivel.items())
     ]
+    return niveles
 
+
+def _proyeccion_grado(
+    items: list[dict],
+    creditos_aprobados: int,
+    pendientes: int,
+    creditos_totales: int,
+    niveles_plan: int,
+    hoy: date,
+) -> tuple[int, str, str | None]:
     # Proyección: ritmo medio del plan = créditos totales / número de niveles.
     # Techo con enteros (pendientes / ritmo) para no depender de errores de flotante.
-    niveles_plan = max(len(por_nivel), 1)
-    restantes = (pendientes * niveles_plan + total - 1) // total if pendientes and total else 0
+    niveles_plan = max(niveles_plan, 1)
+    restantes = (
+        (pendientes * niveles_plan + creditos_totales - 1) // creditos_totales
+        if pendientes and creditos_totales
+        else 0
+    )
     periodos_en_curso = [i["periodo"] for i in items if i["estado"] == "en_curso" and i["periodo"]]
     periodo_actual = max(periodos_en_curso) if periodos_en_curso else periodo_de(hoy)
-    if cred_aprobados >= total:
+    if creditos_aprobados >= creditos_totales:
         grado = None
     elif periodos_en_curso:
         grado = sumar_periodos(periodo_actual, restantes)
     else:
         grado = sumar_periodos(periodo_actual, max(restantes - 1, 0))
+    return restantes, periodo_actual, grado
+
+
+def calcular_progreso(db: Session, codigo: str, hoy: date | None = None) -> dict:
+    hoy = hoy or date.today()
+    estudiante, plan = _contexto(db, codigo)
+    items = _items_cursos(db, codigo, plan)
+    total = plan.creditos_totales
+    cred_aprobados, cred_en_curso, promedio = _resumen_creditos(items)
+    pendientes = max(0, total - cred_aprobados - cred_en_curso)
+    niveles = _resumen_niveles(items)
+    restantes, periodo_actual, grado = _proyeccion_grado(
+        items,
+        cred_aprobados,
+        pendientes,
+        total,
+        len(niveles),
+        hoy,
+    )
 
     return {
         "codigo_estudiantil": codigo,
@@ -193,6 +227,90 @@ def _validar(estado: str, fecha: date | None, periodo: str | None, nota: float |
         raise ProgresoInvalido("Un curso en curso necesita su periodo.")
 
 
+def _normalizar_datos_estado(
+    estado: str,
+    fecha: date | None,
+    periodo: str | None,
+    nota: float | None,
+) -> tuple[date | None, str | None, float | None]:
+    if estado == "pendiente":
+        return None, None, None
+    if estado == "en_curso":
+        return None, periodo, None
+    return fecha, periodo, nota
+
+
+def _validar_prerequisitos(
+    db: Session,
+    codigo: str,
+    curso: Curso,
+) -> None:
+    aprobados = {
+        fila[0]
+        for fila in db.query(CursoEstudiante.curso_id).filter(
+            CursoEstudiante.estudiante_id == codigo,
+            CursoEstudiante.estado == "aprobado",
+        )
+    }
+    faltantes = [
+        requisito.codigo
+        for requisito in curso.prerequisitos
+        if requisito.activo and requisito.id not in aprobados
+    ]
+    if faltantes:
+        raise PrerrequisitosPendientes(faltantes)
+
+
+def _guardar_cambios(
+    db: Session,
+    fila: CursoEstudiante | None,
+    codigo: str,
+    curso: Curso,
+    estado: str,
+    fecha: date | None,
+    periodo: str | None,
+    nota: float | None,
+    actor_id: int | None,
+) -> None:
+    previos = {
+        "estado": fila.estado if fila else "pendiente",
+        "fecha_aprobacion": _txt(fila.fecha_aprobacion if fila else None),
+        "periodo": _txt(fila.periodo if fila else None),
+        "nota": _txt(fila.nota if fila else None),
+    }
+    nuevos = {
+        "estado": estado,
+        "fecha_aprobacion": _txt(fecha),
+        "periodo": _txt(periodo),
+        "nota": _txt(nota),
+    }
+    cambios = [(campo, previos[campo], nuevos[campo]) for campo in nuevos if previos[campo] != nuevos[campo]]
+    if not cambios:
+        return
+    if fila is None:
+        fila = CursoEstudiante(estudiante_id=codigo, curso_id=curso.id)
+        db.add(fila)
+        db.flush()
+    fila.estado = estado
+    fila.fecha_aprobacion = fecha
+    fila.periodo = periodo
+    fila.nota = nota
+    for campo, anterior, nuevo in cambios:
+        db.add(
+            CursoEstudianteHistorial(
+                curso_estudiante_id=fila.id,
+                estudiante_id=codigo,
+                curso_codigo=curso.codigo,
+                campo=campo,
+                valor_anterior=anterior,
+                valor_nuevo=nuevo,
+                actor_id=actor_id,
+            )
+        )
+    # single transaction: UPDATE + history rows, atomic
+    db.commit()
+
+
 def actualizar_progreso(
     db: Session,
     codigo: str,
@@ -216,21 +334,15 @@ def actualizar_progreso(
 
     _validar(estado, fecha, periodo, nota, hoy)
     nota = round(float(nota), 2) if nota is not None else None
-    if estado == "pendiente":
-        fecha = periodo = nota = None
-    elif estado == "en_curso":
-        fecha = nota = None
+    fecha, periodo, nota = _normalizar_datos_estado(
+        estado,
+        fecha,
+        periodo,
+        nota,
+    )
 
     if estado in ("aprobado", "en_curso"):
-        aprobados = {
-            fila[0]
-            for fila in db.query(CursoEstudiante.curso_id).filter(
-                CursoEstudiante.estudiante_id == codigo, CursoEstudiante.estado == "aprobado"
-            )
-        }
-        faltantes = [p.codigo for p in curso.prerequisitos if p.activo and p.id not in aprobados]
-        if faltantes:
-            raise PrerrequisitosPendientes(faltantes)
+        _validar_prerequisitos(db, codigo, curso)
 
     fila = (
         db.query(CursoEstudiante)
@@ -238,43 +350,17 @@ def actualizar_progreso(
         .with_for_update()
         .first()
     )
-    previos = {
-        "estado": fila.estado if fila else "pendiente",
-        "fecha_aprobacion": _txt(fila.fecha_aprobacion if fila else None),
-        "periodo": _txt(fila.periodo if fila else None),
-        "nota": _txt(fila.nota if fila else None),
-    }
-    nuevos = {
-        "estado": estado,
-        "fecha_aprobacion": _txt(fecha),
-        "periodo": _txt(periodo),
-        "nota": _txt(nota),
-    }
-    cambios = [(c, previos[c], nuevos[c]) for c in nuevos if previos[c] != nuevos[c]]
-
-    if cambios:
-        if fila is None:
-            fila = CursoEstudiante(estudiante_id=codigo, curso_id=curso.id)
-            db.add(fila)
-            db.flush()
-        fila.estado = estado
-        fila.fecha_aprobacion = fecha
-        fila.periodo = periodo
-        fila.nota = nota
-        for campo, anterior, nuevo in cambios:
-            db.add(
-                CursoEstudianteHistorial(
-                    curso_estudiante_id=fila.id,
-                    estudiante_id=codigo,
-                    curso_codigo=curso.codigo,
-                    campo=campo,
-                    valor_anterior=anterior,
-                    valor_nuevo=nuevo,
-                    actor_id=actor_id,
-                )
-            )
-        # single transaction: UPDATE + history rows, atomic
-        db.commit()
+    _guardar_cambios(
+        db,
+        fila,
+        codigo,
+        curso,
+        estado,
+        fecha,
+        periodo,
+        nota,
+        actor_id,
+    )
 
     progreso = calcular_progreso(db, codigo, hoy)
     return next(c for c in progreso["cursos"] if c["codigo"] == curso.codigo)
